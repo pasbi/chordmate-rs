@@ -1,0 +1,48 @@
+# The Raspberry Pi's additions to docker-compose.yml, used with the prod profile:
+#   docker compose -f docker-compose.yml -f docker-compose.pi.yml --profile prod up -d --build
+# (scripts/pi-deploy.sh). The root .env then also holds CHORDMATE_DOMAIN (a deSEC name such as
+# pakab-chordmate.dedyn.io) and DESEC_TOKEN, deSEC's API token for it (see caddy/Caddyfile).
+#
+# Only Caddy is reachable from the network, with HTTPS. Everything restarts by itself, also after
+# a reboot.
+
+services:
+  caddy:
+    build:
+      context: ./caddy
+    environment:
+      CHORDMATE_DOMAIN: "${CHORDMATE_DOMAIN}"
+      DESEC_TOKEN: "${DESEC_TOKEN}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # The certificate and Let's Encrypt account; kept, so that a restart doesn't request anew.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+    restart: unless-stopped
+    profiles:
+      - "prod"
+    networks:
+      internal:
+
+  backend:
+    ports: !reset []
+    environment:
+      # The login comes back here, over HTTPS, from any device (see spotifyoauth.ts).
+      SPOTIFY_REDIRECT_URI: "https://${CHORDMATE_DOMAIN}/callback"
+    restart: unless-stopped
+
+  frontend:
+    ports: !reset []
+    restart: unless-stopped
+
+  database:
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

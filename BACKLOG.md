@@ -2,6 +2,85 @@
 
 Planned features and ideas, roughly in the order they are meant to be done.
 
+## Next: ChordMate on the Raspberry Pi
+
+Goal: ChordMate runs all the time on the Raspberry Pi, so that no PC has to run it. It is
+reached at `https://chordmate.<own domain>` at home and, through the FRITZ!Box's WireGuard,
+away from home. It stays off the public internet, so it needs no user accounts. Every device
+sees the same songs (one database on the Pi). Offline reading comes later (step 6).
+
+Considered and set aside: a native Android app (Tauri with Spotify's App Remote SDK) would
+work without internet, but is weeks of work; manitu's shared hosting runs PHP per request and
+may not allow a permanently running server, would need Postgres or a port to MySQL, and would
+be public, so ChordMate would need a login.
+
+### Facts (checked 2026-12)
+
+- Raspberry Pi 4 Model B (Rev 1.5) with 8 GB, Raspberry Pi OS 64-bit (arm64): fine for
+  Postgres, backend and Caddy.
+- The domain `pakab.de` has its DNS at manitu (`dns01/dns02.manitu.net`), which has no Caddy
+  module for the DNS challenge; ChordMate gets a deSEC name instead (step 3).
+- FRITZ!OS 8.25 (WireGuard included), public IPv4 and IPv6. The FRITZ!Box's WireGuard uses
+  its MyFRITZ! address, so a changing IPv4 address needs no separate dyndns service.
+
+### 1. One address for everything — done
+
+The frontend reaches the backend under its own address (nginx in production, Vite in
+development); Caddy adds HTTPS on the Pi (`docker-compose.pi.yml`, `caddy/`); the Spotify login
+works from any HTTPS device; `scripts/pi-deploy.sh` updates and starts it on the Pi. The
+one-time setup steps are in the README ("Running on a Raspberry Pi").
+
+### 2. The Raspberry Pi
+
+- Raspberry Pi OS Lite (64-bit), SSH, Docker with the compose plugin; a fixed address in the
+  home network (address reservation in the FRITZ!Box).
+- Clone the repository, `backend/.env` and `POSTGRES_PASSWORD` as on the PC, build the images
+  on the Pi itself (no cross-building needed; the first Rust build takes a while).
+- Move the data: `scripts/backup.sh` on the PC, restore on the Pi (command in backup.sh). From
+  then on the Pi has the real data; the PC's database is only for development.
+- Run detached instead of prod.sh's foreground mode: `docker compose --profile prod up -d`,
+  started again after a reboot by the restart policy. A small `scripts/deploy.sh` for updates:
+  `git pull`, then rebuild and restart.
+- **Backups:** a nightly cron job runs backup.sh and keeps the last few dumps, also copied off
+  the Pi (e.g. to the PC or the manitu webspace), since an SD card can fail.
+- About half a day.
+
+### 3. Name and HTTPS
+
+Decided: a free deSEC name (e.g. `pakab-chordmate.dedyn.io`) instead of `chordmate.pakab.de`,
+so nothing at manitu has to change. Caddy proves owning it with a DNS challenge at deSEC.
+Moving to an own domain's name later takes a CNAME there (see `caddy/Caddyfile`). Steps: README.
+
+### 4. Away from home
+
+- WireGuard in the FRITZ!Box (Internet → Permit Access → VPN (WireGuard)), one connection per
+  device; the WireGuard app on tablet and phone, set up by scanning the FRITZ!Box's QR code.
+- Split tunneling: only the home network goes through the tunnel, Spotify's traffic stays
+  direct. Every device needs its own WireGuard app: a phone's VPN doesn't cover what it shares
+  by tethering.
+- Playback on the tablet goes through its own Spotify app, as at home.
+- About an hour.
+
+### 5. Friends (optional)
+
+- Their own WireGuard connection each, restricted to the Pi.
+- ChordMate has one Spotify login and no users: friends would play through the owner's
+  account and share the songs. Spotify's development mode allows at most 5 users per app.
+  Separate songs or Spotify accounts per person would need user accounts: a project of its
+  own.
+
+### 6. Offline reading (second priority)
+
+- ChordMate becomes an installable web app (PWA, `vite-plugin-pwa`): a service worker keeps
+  the app's own files, so it opens without a connection. Needs HTTPS (step 3).
+- While online, all songs with their content are stored on the device (IndexedDB) and updated
+  on every visit; the server stays the master copy.
+- Offline, the song list and sheets come from the stored copy, with a note saying so;
+  playback and editing are unavailable. Ask for persistent storage
+  (`navigator.storage.persist()`), so that the browser doesn't clear it.
+- Editing offline is left out: it would need rules for songs also changed elsewhere meanwhile.
+- About half a day.
+
 ## Bookmark follow-ups
 
 Bookmarks are implemented (see the README). Possible next step:
@@ -31,24 +110,3 @@ plays); LRCLIB would pre-fill them.
 - Repeated choruses must be matched in order; abbreviated sheets (“Chorus 2×”) match poorly.
 - Opt-in, since it sends artist and title to a third party.
 - Section times could also become bookmarks.
-
-## Access from outside home (VPN, Raspberry Pi)
-
-Run ChordMate on the Raspberry Pi and reach it through a VPN, not publicly:
-
-- **VPN:** the FRITZ!Box's built-in WireGuard server (FRITZ!OS 7.50 or newer), one connection
-  per device or person; split tunneling, so that only home addresses go through the tunnel and
-  Spotify's traffic stays direct. The Telekom connection has native IPv6 and most likely a
-  public IPv4 address (to confirm: the Online-Monitor's IPv4 address equals
-  `curl -4 https://ifconfig.me`). Every device needs its own WireGuard app: a phone's VPN
-  doesn't cover what it shares by tethering. Friends: restrict their connections to the Pi.
-- **Name and HTTPS:** `chordmate.<own domain>` pointing to the Pi's address in the home network
-  (only reachable at home or through the VPN), with a Let's Encrypt certificate via the DNS
-  challenge (Caddy; needs a DNS provider with an API). HTTPS also brings the screen wake lock,
-  installing the app, and Spotify's player in the tablet's browser, which away from home
-  replaces the PC's Spotify app.
-- **ChordMate:** Caddy in front of frontend and backend under one address (the frontend then
-  uses a relative backend address instead of port 3000), the Spotify app's redirect address
-  set to the HTTPS one, the database moved with `backup.sh`. About half a day.
-- **Not covered:** friends playing along with their own Spotify: ChordMate has a single Spotify
-  login and no users, so they would play through the owner's account.

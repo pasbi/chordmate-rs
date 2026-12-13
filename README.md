@@ -78,7 +78,9 @@ The backend serves:
 - `/graphiql`, `/playground` – interactive GraphQL explorers
 - `/spotify`, `/callback` – Spotify OAuth configuration and redirect target
 
-The frontend talks to the backend at `http://<current hostname>:3000`.
+The frontend reaches the backend under its own address (`/graphql`, `/spotify`,
+`/callback`): in production the frontend's nginx forwards these paths to the
+backend, in development Vite does.
 
 ## Configuration
 
@@ -106,8 +108,9 @@ SPOTIFY_REDIRECT_URI=http://127.0.0.1:3000/callback
 ### Spotify login
 
 The backend holds a single Spotify login that all devices share. Log in once
-from a browser on the machine running the backend; other devices on the
-network then pick up the token automatically. The refresh token is stored in
+from a browser on the machine running the backend, or from any device when
+ChordMate is served over HTTPS (Raspberry Pi, below); other devices then pick up
+the token automatically. The refresh token is stored in
 the database, so the login survives backend restarts.
 
 ### Playing on another device
@@ -118,10 +121,45 @@ and remote control; the choice is remembered per device. Switching devices
 moves the current playback along. The desktop app has to be running and logged
 in with the same Spotify account.
 
-*This device* plays in the browser itself. That needs DRM, which browsers only
-offer on HTTPS pages (or `localhost`); over plain http, e.g. on a tablet, *This
+*This device* plays in the browser itself on a computer. That needs DRM, which
+browsers only offer on HTTPS pages (or `localhost`). On a phone or tablet, whose
+browsers Spotify's player doesn't support, and on plain-http pages, *This
 device* is the Spotify app on that device instead, found by its device type. It
 has to be open to be listed; until then, the player asks to open it.
+
+## Running on a Raspberry Pi
+
+ChordMate can run permanently on a Raspberry Pi (64-bit OS) at home, so that no
+PC has to run it, with HTTPS at a free deSEC name such as
+`https://pakab-chordmate.dedyn.io`: reachable at home and, through the
+FRITZ!Box's WireGuard, away from home, but not from the internet.
+`docker-compose.pi.yml` adds Caddy for HTTPS; the Let's Encrypt certificate
+comes through a DNS challenge at deSEC (see `caddy/Caddyfile`, which also
+describes using a name of an own domain instead).
+
+Once:
+
+1. **Fixed address:** in the FRITZ!Box, the Pi's entry under Heimnetz →
+   Netzwerk, *always assign the same IPv4 address*.
+2. **deSEC:** an account at desec.io, a free domain (e.g.
+   `pakab-chordmate.dedyn.io`) with an A record → the Pi's home address, and an
+   API token for it.
+3. **FRITZ!Box:** the name as exception of the DNS rebind protection
+   (Heimnetz → Netzwerk → Netzwerkeinstellungen), since it points to a home
+   address.
+4. **Spotify dashboard:** `https://<the name>/callback` as additional redirect
+   URI.
+5. **On the Pi:** Docker with the compose plugin, this repository, and:
+   - root `.env`: `POSTGRES_PASSWORD`, plus `CHORDMATE_DOMAIN=<the name>` and
+     `DESEC_TOKEN=...`
+   - `backend/.env`: `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` (the
+     redirect URI is set by `docker-compose.pi.yml`).
+6. **Data:** `scripts/backup.sh` on the PC, then restore on the Pi (command in
+   `backup.sh`).
+
+Then, and after every update: `scripts/pi-deploy.sh`. It pulls the latest
+commit and starts everything in the background; the containers restart by
+themselves, also after a reboot. Log in to Spotify once at the HTTPS address.
 
 Database settings are passed as command-line flags or environment variables:
 
