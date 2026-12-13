@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { SpotifyPlayer } from "../types/global";
+import { currentDeviceTraits } from "../lib/ownSpotifyApp";
 
 const SDK_URL = "https://sdk.scdn.co/spotify-player.js";
 
@@ -24,11 +25,16 @@ const CHOOSE_ANOTHER_DEVICE =
   "Choose another device under “Play on” in the ☰ menu, e.g. the PC's Spotify.";
 
 /**
- * Why Spotify's player can't work in this page at all, or null if it may. It needs DRM
- * (Encrypted Media Extensions), which browsers only offer on secure pages: HTTPS or localhost.
- * Without it, the player doesn't fail but hangs (Firefox for Android over plain http).
+ * Why Spotify's player can't work in this page at all, or null if it may. Spotify supports it
+ * in desktop browsers only; on a phone or tablet, the device's own Spotify app plays instead (see
+ * usePlaybackDevice). It also needs DRM (Encrypted Media Extensions), which browsers only offer
+ * on secure pages: HTTPS or localhost. Where it can't work, it doesn't fail but hangs (Firefox
+ * for Android).
  */
 function unsupportedReason() {
+  if (currentDeviceTraits().touch) {
+    return `Spotify's player doesn't work in mobile browsers. ${CHOOSE_ANOTHER_DEVICE}`;
+  }
   if (!window.isSecureContext || typeof navigator.requestMediaKeySystemAccess !== "function") {
     return `Spotify can't play in this browser on a page without HTTPS. ${CHOOSE_ANOTHER_DEVICE}`;
   }
