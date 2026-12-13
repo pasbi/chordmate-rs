@@ -11,9 +11,9 @@ import NavBar from "./components/NavBar";
 import { NavBarSlotContext } from "./components/navBarSlot";
 import { IMPORT_PATH } from "./lib/songImport";
 
-const link = new HttpLink({
-  uri: `http://${window.location.hostname}:3000/graphql`, // your Rust backend
-});
+// The backend is reached under the page's own address: in production nginx forwards its paths
+// (nginx.conf), in development Vite does (vite.config.ts).
+const link = new HttpLink({ uri: "/graphql" });
 
 const client = new ApolloClient({
   link,

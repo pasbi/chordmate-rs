@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import startSpotifyOauthFlow, { isOnServerMachine } from "../spotifyoauth";
+import startSpotifyOauthFlow, { canLogInHere } from "../spotifyoauth";
 
 interface TokenResponse {
   accessToken: string | null;
@@ -13,7 +13,8 @@ const REFRESH_MARGIN_MS = 5000;
 /**
  * - `loading`: the first request has not completed yet.
  * - `ready`: `accessToken` is valid.
- * - `waitingForLogin`: nobody has logged in to Spotify on the server machine yet.
+ * - `waitingForLogin`: nobody has logged in to Spotify yet, and this device can't (see
+ *   canLogInHere).
  * - `serverUnreachable`: the last request to the backend failed; it is retried.
  */
 export type AccessTokenStatus = "loading" | "ready" | "waitingForLogin" | "serverUnreachable";
@@ -32,17 +33,17 @@ export function useAccessToken() {
 
     async function fetchToken() {
       try {
-        const res = await fetch(`http://${window.location.hostname}:3000/spotify`);
+        const res = await fetch("/spotify");
         const data: TokenResponse = await res.json();
         if (cancelled) {
           return;
         }
         if (data.accessToken === null) {
-          if (isOnServerMachine()) {
+          if (canLogInHere()) {
             await startSpotifyOauthFlow(window.location.href);
             return;
           }
-          // Other devices wait until someone logs in on the server machine.
+          // Other devices wait until someone logs in where it's possible.
           setStatus("waitingForLogin");
           scheduleFetch(WAIT_FOR_LOGIN_MS);
           return;

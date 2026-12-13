@@ -1,22 +1,24 @@
 const LOOPBACK_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"];
 
 /**
- * Spotify only accepts plain-HTTP redirect URIs on loopback addresses, so the login can only
- * complete in a browser running on the server machine. Other devices use the token obtained there.
+ * Spotify only accepts redirect addresses with HTTPS, or plain HTTP on loopback addresses. So the
+ * login can start on any device where ChordMate is served over HTTPS (the Raspberry Pi), and
+ * otherwise only in a browser on the machine running the backend. Other devices use the token
+ * obtained there.
  */
-export function isOnServerMachine() {
-  return LOOPBACK_HOSTNAMES.includes(window.location.hostname);
+export function canLogInHere() {
+  return (
+    window.location.protocol === "https:" || LOOPBACK_HOSTNAMES.includes(window.location.hostname)
+  );
 }
 
 export default async function startSpotifyOauthFlow(currentPath: string) {
-  if (!isOnServerMachine()) {
-    console.warn("Spotify login required. Log in on the machine running the Chordmate server.");
+  if (!canLogInHere()) {
+    console.warn("Spotify login required. Log in where ChordMate is served over HTTPS.");
     return;
   }
 
-  const spotifyApi = await fetch(`http://${window.location.hostname}:3000/spotify`).then((res) =>
-    res.json()
-  );
+  const spotifyApi = await fetch("/spotify").then((res) => res.json());
 
   const scope = encodeURIComponent(
     "streaming user-read-private user-read-email user-modify-playback-state user-read-playback-state"

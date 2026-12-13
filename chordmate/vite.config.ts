@@ -7,6 +7,13 @@ import { configDefaults } from "vitest/config";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: "/",
+  // The backend's paths, under the page's own address as in production (nginx.conf). Reachable
+  // from other devices too (dev.sh starts Vite with --host).
+  server: {
+    proxy: Object.fromEntries(
+      ["/graphql", "/spotify", "/callback"].map((path) => [path, "http://localhost:3000"])
+    ),
+  },
   test: {
     globals: true, // use global `describe`, `it`, `expect`
     environment: "jsdom", // browser-like environment

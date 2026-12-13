@@ -40,7 +40,7 @@ function statusMessage(
 ): string | null {
   switch (accessTokenStatus) {
     case "waitingForLogin":
-      return "Not connected to Spotify. Log in on the machine running the Chordmate server; playback starts here automatically.";
+      return "Not connected to Spotify. Log in by opening ChordMate over HTTPS, or on the machine running its server; playback starts here automatically.";
     case "serverUnreachable":
       return "Cannot reach the Chordmate server. Retrying…";
     case "loading":
