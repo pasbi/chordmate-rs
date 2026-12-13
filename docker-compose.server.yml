@@ -1,7 +1,8 @@
-# The Raspberry Pi's additions to docker-compose.yml, used with the prod profile:
-#   docker compose -f docker-compose.yml -f docker-compose.pi.yml --profile prod up -d --build
-# (scripts/pi-deploy.sh). The root .env then also holds CHORDMATE_DOMAIN (a deSEC name such as
-# pakab-chordmate.dedyn.io) and DESEC_TOKEN, deSEC's API token for it (see caddy/Caddyfile).
+# Additions to docker-compose.yml for a server that runs ChordMate permanently, with HTTPS (e.g. a
+# Raspberry Pi at home), used with the prod profile:
+#   docker compose -f docker-compose.yml -f docker-compose.server.yml --profile prod up -d --build
+# (scripts/deploy.sh). The root .env then also holds CHORDMATE_DOMAIN (a name managed at deSEC,
+# such as chordmate.pakab.de) and DESEC_TOKEN, deSEC's API token for it (see caddy/Caddyfile).
 #
 # Only Caddy is reachable from the network, with HTTPS. Everything restarts by itself, also after
 # a reboot.

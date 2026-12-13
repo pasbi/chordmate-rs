@@ -1,13 +1,11 @@
-# HTTPS in front of the frontend on the Raspberry Pi (docker-compose.pi.yml). The frontend's
-# nginx forwards the backend's paths, so Caddy only adds the certificate.
+# HTTPS in front of the frontend on a server (docker-compose.server.yml). The frontend's nginx
+# forwards the backend's paths, so Caddy only adds the certificate.
 #
-# The domain is a deSEC name (e.g. pakab-chordmate.dedyn.io) pointing to the Pi's home address.
-# The Pi isn't reachable from the internet, so Let's Encrypt's proof of owning the domain is a
-# TXT record (DNS challenge), which Caddy creates through deSEC's interface.
-#
-# To use a name of a domain whose DNS Caddy can't change (e.g. chordmate.pakab.de at manitu)
-# instead: a CNAME there from `_acme-challenge.<name>` to `_acme-challenge.<the deSEC name>`,
-# and in the tls block below `dns_challenge_override_domain _acme-challenge.<the deSEC name>`.
+# The domain (e.g. chordmate.pakab.de) is managed at deSEC: its own DNS host hands it over with
+# two NS entries (ns1.desec.io, ns2.desec.org), and at deSEC an A record points it to the
+# server's home address. The server isn't reachable from the internet, so Let's Encrypt's proof
+# of owning the domain is a TXT record (DNS challenge), which Caddy creates through deSEC's
+# interface.
 {$CHORDMATE_DOMAIN} {
 	tls {
 		dns desec {

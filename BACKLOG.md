@@ -19,16 +19,16 @@ be public, so ChordMate would need a login.
 - Raspberry Pi 4 Model B (Rev 1.5) with 8 GB, Raspberry Pi OS 64-bit (arm64): fine for
   Postgres, backend and Caddy.
 - The domain `pakab.de` has its DNS at manitu (`dns01/dns02.manitu.net`), which has no Caddy
-  module for the DNS challenge; ChordMate gets a deSEC name instead (step 3).
+  module for the DNS challenge; `chordmate.pakab.de` is handed over to deSEC instead (step 3).
 - FRITZ!OS 8.25 (WireGuard included), public IPv4 and IPv6. The FRITZ!Box's WireGuard uses
   its MyFRITZ! address, so a changing IPv4 address needs no separate dyndns service.
 
 ### 1. One address for everything — done
 
 The frontend reaches the backend under its own address (nginx in production, Vite in
-development); Caddy adds HTTPS on the Pi (`docker-compose.pi.yml`, `caddy/`); the Spotify login
-works from any HTTPS device; `scripts/pi-deploy.sh` updates and starts it on the Pi. The
-one-time setup steps are in the README ("Running on a Raspberry Pi").
+development); Caddy adds HTTPS on the Pi (`docker-compose.server.yml`, `caddy/`); the Spotify login
+works from any HTTPS device; `scripts/deploy.sh` updates and starts it on the Pi. The
+one-time setup steps are in the README ("Running on a server").
 
 ### 2. The Raspberry Pi
 
@@ -45,11 +45,11 @@ one-time setup steps are in the README ("Running on a Raspberry Pi").
   the Pi (e.g. to the PC or the manitu webspace), since an SD card can fail.
 - About half a day.
 
-### 3. Name and HTTPS
+### 3. Name and HTTPS — done
 
-Decided: a free deSEC name (e.g. `pakab-chordmate.dedyn.io`) instead of `chordmate.pakab.de`,
-so nothing at manitu has to change. Caddy proves owning it with a DNS challenge at deSEC.
-Moving to an own domain's name later takes a CNAME there (see `caddy/Caddyfile`). Steps: README.
+`chordmate.pakab.de`, handed over from manitu to deSEC with two NS entries (deSEC's free
+`dedyn.io` names were suspended); at deSEC an A record to herbert's address (192.168.0.13) and
+the token for Caddy. The FRITZ!Box has the DNS rebind exception, Spotify the redirect address.
 
 ### 4. Away from home
 

@@ -109,7 +109,7 @@ SPOTIFY_REDIRECT_URI=http://127.0.0.1:3000/callback
 
 The backend holds a single Spotify login that all devices share. Log in once
 from a browser on the machine running the backend, or from any device when
-ChordMate is served over HTTPS (Raspberry Pi, below); other devices then pick up
+ChordMate is served over HTTPS (on a server, below); other devices then pick up
 the token automatically. The refresh token is stored in
 the database, so the login survives backend restarts.
 
@@ -127,37 +127,40 @@ browsers Spotify's player doesn't support, and on plain-http pages, *This
 device* is the Spotify app on that device instead, found by its device type. It
 has to be open to be listed; until then, the player asks to open it.
 
-## Running on a Raspberry Pi
+## Running on a server
 
-ChordMate can run permanently on a Raspberry Pi (64-bit OS) at home, so that no
-PC has to run it, with HTTPS at a free deSEC name such as
-`https://pakab-chordmate.dedyn.io`: reachable at home and, through the
-FRITZ!Box's WireGuard, away from home, but not from the internet.
-`docker-compose.pi.yml` adds Caddy for HTTPS; the Let's Encrypt certificate
-comes through a DNS challenge at deSEC (see `caddy/Caddyfile`, which also
-describes using a name of an own domain instead).
+ChordMate can run permanently on a server at home (e.g. a Raspberry Pi with a
+64-bit OS), so that no PC has to run it, with HTTPS at a name of your own
+domain such as `https://chordmate.pakab.de`: reachable at home and, through the
+router's VPN (e.g. the FRITZ!Box's WireGuard), away from home, but not from the
+internet. `docker-compose.server.yml` adds Caddy for HTTPS; the Let's Encrypt
+certificate comes through a DNS challenge at deSEC (see `caddy/Caddyfile`).
 
 Once:
 
-1. **Fixed address:** in the FRITZ!Box, the Pi's entry under Heimnetz →
-   Netzwerk, *always assign the same IPv4 address*.
-2. **deSEC:** an account at desec.io, a free domain (e.g.
-   `pakab-chordmate.dedyn.io`) with an A record → the Pi's home address, and an
-   API token for it.
-3. **FRITZ!Box:** the name as exception of the DNS rebind protection
-   (Heimnetz → Netzwerk → Netzwerkeinstellungen), since it points to a home
+1. **Fixed address** for the server in the home network (e.g. in the
+   FRITZ!Box: the server's entry under Heimnetz → Netzwerk, *always assign the
+   same IPv4 address*).
+2. **deSEC:** an account at desec.io, the name (e.g. `chordmate.pakab.de`) as
+   a domain there with an A record → the server's home address (subname
+   empty), and an API token.
+3. **The domain's DNS host** hands the name over to deSEC: two NS entries for
+   `chordmate` in the zone of `pakab.de`, to `ns1.desec.io.` and
+   `ns2.desec.org.`. Only additions; existing entries stay as they are.
+4. **Router:** the name as exception of its DNS rebind protection (FRITZ!Box:
+   Heimnetz → Netzwerk → Netzwerkeinstellungen), since it points to a home
    address.
-4. **Spotify dashboard:** `https://<the name>/callback` as additional redirect
+5. **Spotify dashboard:** `https://<the name>/callback` as additional redirect
    URI.
-5. **On the Pi:** Docker with the compose plugin, this repository, and:
+6. **On the server:** Docker with the compose plugin, this repository, and:
    - root `.env`: `POSTGRES_PASSWORD`, plus `CHORDMATE_DOMAIN=<the name>` and
      `DESEC_TOKEN=...`
    - `backend/.env`: `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` (the
-     redirect URI is set by `docker-compose.pi.yml`).
-6. **Data:** `scripts/backup.sh` on the PC, then restore on the Pi (command in
-   `backup.sh`).
+     redirect URI is set by `docker-compose.server.yml`).
+7. **Data:** `scripts/backup.sh` on the PC, then restore on the server
+   (command in `backup.sh`).
 
-Then, and after every update: `scripts/pi-deploy.sh`. It pulls the latest
+Then, and after every update: `scripts/deploy.sh`. It pulls the latest
 commit and starts everything in the background; the containers restart by
 themselves, also after a reboot. Log in to Spotify once at the HTTPS address.
 

@@ -2,7 +2,7 @@ const LOOPBACK_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"];
 
 /**
  * Spotify only accepts redirect addresses with HTTPS, or plain HTTP on loopback addresses. So the
- * login can start on any device where ChordMate is served over HTTPS (the Raspberry Pi), and
+ * login can start on any device where ChordMate is served over HTTPS (on a server), and
  * otherwise only in a browser on the machine running the backend. Other devices use the token
  * obtained there.
  */
