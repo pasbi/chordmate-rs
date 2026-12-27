@@ -20,6 +20,8 @@ interface SpotifyNamespace {
 
 interface SpotifyPlayer {
   connect(): Promise<boolean>;
+  /** Lets the player start sound later on; to be called from a tap or key press. */
+  activateElement(): Promise<void>;
   disconnect(): void;
 
   addListener(event: "ready" | "not_ready", cb: (data: { device_id: string }) => void): boolean;

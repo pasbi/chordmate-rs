@@ -1,5 +1,5 @@
 import type { SpotifyDevice } from "../lib/spotifyApi";
-import { BROWSER_CAN_PLAY, CHORDMATE_PLAYER_NAME_PREFIX } from "../hooks/useSpotifyPlayer";
+import { CHORDMATE_PLAYER_NAME_PREFIX } from "../hooks/useSpotifyPlayer";
 
 type Option = { name: string | null; label: string; detail: string };
 
@@ -40,6 +40,7 @@ export function PlaybackDevicePicker({
   devices,
   targetName,
   ownApp,
+  browserCanPlay,
   onSelect,
 }: {
   /** Null while loading. */
@@ -47,12 +48,13 @@ export function PlaybackDevicePicker({
   targetName: string | null;
   /** The Spotify app on this device, where it plays instead of this browser; null if not open. */
   ownApp: SpotifyDevice | null;
+  browserCanPlay: boolean;
   onSelect: (name: string | null) => void;
 }) {
   const otherDevices = (devices ?? []).filter(
     (device) => !device.name.startsWith(CHORDMATE_PLAYER_NAME_PREFIX) && device.id !== ownApp?.id
   );
-  const thisDeviceDetail = BROWSER_CAN_PLAY
+  const thisDeviceDetail = browserCanPlay
     ? "this browser"
     : ownApp === null
       ? "Spotify app, not open"

@@ -63,7 +63,7 @@ WireGuard is set up; reaching ChordMate from outside the home network hasn't bee
 - Split tunneling: only the home network goes through the tunnel, Spotify's traffic stays
   direct. Every device needs its own WireGuard app: a phone's VPN doesn't cover what it shares
   by tethering.
-- Playback on the tablet goes through its own Spotify app, as at home.
+- Playback on the tablet is the same as at home: in its browser, or through its Spotify app.
 - About an hour.
 
 ### 5. Friends (optional, only on request)

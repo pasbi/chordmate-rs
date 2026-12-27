@@ -121,11 +121,12 @@ and remote control; the choice is remembered per device. Switching devices
 moves the current playback along. The desktop app has to be running and logged
 in with the same Spotify account.
 
-*This device* plays in the browser itself on a computer. That needs DRM, which
-browsers only offer on HTTPS pages (or `localhost`). On a phone or tablet, whose
-browsers Spotify's player doesn't support, and on plain-http pages, *This
-device* is the Spotify app on that device instead, found by its device type. It
-has to be open to be listed; until then, the player asks to open it.
+*This device* plays in the browser itself. That needs DRM, which browsers only
+offer on HTTPS pages (or `localhost`). On plain-http pages, and on a phone or
+tablet whose browser fails to start Spotify's player, *This device* is the
+Spotify app on that device instead, found by its device type. It has to be open
+to be listed; until then, the player asks to open it. Phones and tablets start
+sound only after a tap, so a song may need a tap on Play there.
 
 ## Running on a server
 

@@ -755,6 +755,7 @@ export default function SongDetail() {
                 devices={playbackDevice.devices}
                 targetName={playbackDevice.targetName}
                 ownApp={playbackDevice.ownApp}
+                browserCanPlay={playbackDevice.browserCanPlay}
                 onSelect={playbackDevice.setTargetName}
               />
             </MenuRow>

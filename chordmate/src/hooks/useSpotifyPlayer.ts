@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SpotifyPlayer } from "../types/global";
 import { currentDeviceTraits } from "../lib/ownSpotifyApp";
 
@@ -25,26 +25,45 @@ const CHOOSE_ANOTHER_DEVICE =
   "Choose another device under “Play on” in the ☰ menu, e.g. the PC's Spotify.";
 
 /**
- * Why Spotify's player can't work in this page at all, or null if it may. Spotify supports it
- * in desktop browsers only; on a phone or tablet, the device's own Spotify app plays instead (see
- * usePlaybackDevice). It also needs DRM (Encrypted Media Extensions), which browsers only offer
- * on secure pages: HTTPS or localhost. Where it can't work, it doesn't fail but hangs (Firefox
- * for Android).
+ * Why Spotify's player can't work in this page at all, or null if it may. It needs DRM (Encrypted
+ * Media Extensions), which browsers only offer on secure pages: HTTPS or localhost. Without it,
+ * the player doesn't fail but hangs (Firefox for Android).
  */
-function unsupportedReason() {
-  if (currentDeviceTraits().touch) {
-    return `Spotify's player doesn't work in mobile browsers. ${CHOOSE_ANOTHER_DEVICE}`;
-  }
+function missingRequirement() {
   if (!window.isSecureContext || typeof navigator.requestMediaKeySystemAccess !== "function") {
     return `Spotify can't play in this browser on a page without HTTPS. ${CHOOSE_ANOTHER_DEVICE}`;
   }
   return null;
 }
 
-const UNSUPPORTED_REASON = unsupportedReason();
+const MISSING_REQUIREMENT = missingRequirement();
 
-/** Whether Spotify's player can work in this browser (see unsupportedReason). */
-export const BROWSER_CAN_PLAY = UNSUPPORTED_REASON === null;
+// Spotify supports its player in mobile browsers too, but whether it starts shows only by trying
+// (it needs the browser's DRM). On a phone or tablet whose player didn't start, the device's own
+// Spotify app plays instead (see usePlaybackDevice), until the page is loaded anew. A computer
+// keeps showing the error: its Spotify app is one of the devices to choose.
+const FALLS_BACK_TO_OWN_APP = currentDeviceTraits().touch;
+let playerFailedHere = false;
+const failureListeners = new Set<() => void>();
+
+function reportPlayerFailed() {
+  if (!FALLS_BACK_TO_OWN_APP || playerFailedHere) {
+    return;
+  }
+  playerFailedHere = true;
+  failureListeners.forEach((listener) => listener());
+}
+
+function subscribeToFailure(listener: () => void) {
+  failureListeners.add(listener);
+  return () => failureListeners.delete(listener);
+}
+
+/** Whether Spotify's player can work in this browser, as far as known (see above). */
+export function useBrowserCanPlay() {
+  const failed = useSyncExternalStore(subscribeToFailure, () => playerFailedHere);
+  return MISSING_REQUIREMENT === null && !failed;
+}
 
 /** A player not ready by then has most likely hung (e.g. on a mobile browser). */
 const READY_TIMEOUT_MS = 20000;
@@ -80,7 +99,7 @@ export function useSpotifyPlayer(accessToken: string | null): {
   useEffect(() => {
     latestToken.current = accessToken;
   }, [accessToken]);
-  const enabled = accessToken !== null && UNSUPPORTED_REASON === null;
+  const enabled = accessToken !== null && MISSING_REQUIREMENT === null;
 
   useEffect(() => {
     if (!enabled) {
@@ -95,6 +114,7 @@ export function useSpotifyPlayer(accessToken: string | null): {
     const readyTimeout = window.setTimeout(() => {
       if (!ready && !canceled) {
         setError(`Spotify's player didn't start in this browser. ${CHOOSE_ANOTHER_DEVICE}`);
+        reportPlayerFailed();
       }
     }, READY_TIMEOUT_MS);
 
@@ -128,6 +148,9 @@ export function useSpotifyPlayer(accessToken: string | null): {
           }
           const shown = `Spotify player error: ${message}`;
           setError(shown);
+          if (event === "initialization_error") {
+            reportPlayerFailed();
+          }
           if (playbackErrorTimeout !== null) {
             clearTimeout(playbackErrorTimeout);
             playbackErrorTimeout = null;
@@ -152,6 +175,23 @@ export function useSpotifyPlayer(accessToken: string | null): {
       }
     };
 
+    // Mobile browsers let a page start sound only from a tap or key press; the player has to be
+    // told about one before it may play. The first one after it exists does, whatever it hits,
+    // and before the tapped button's own handler runs.
+    const activate = () => {
+      if (createdPlayer === null) {
+        return;
+      }
+      createdPlayer.activateElement().catch(console.error);
+      stopWaitingForGesture();
+    };
+    const stopWaitingForGesture = () => {
+      document.removeEventListener("click", activate, true);
+      document.removeEventListener("keydown", activate, true);
+    };
+    document.addEventListener("click", activate, true);
+    document.addEventListener("keydown", activate, true);
+
     // Load the SDK anew for every player. A second player created from an already loaded SDK in
     // the same page (after leaving and reopening a song) never became ready.
     window.onSpotifyWebPlaybackSDKReady = () => void createPlayer();
@@ -173,6 +213,7 @@ export function useSpotifyPlayer(accessToken: string | null): {
         clearTimeout(playbackErrorTimeout);
       }
       window.removeEventListener("pagehide", disconnectOnPageHide);
+      stopWaitingForGesture();
       createdPlayer?.disconnect();
       setPlayer(null);
       setDeviceId(null);
@@ -180,8 +221,8 @@ export function useSpotifyPlayer(accessToken: string | null): {
     };
   }, [enabled]);
 
-  if (accessToken !== null && UNSUPPORTED_REASON !== null) {
-    return { player: null, deviceId: null, error: UNSUPPORTED_REASON };
+  if (accessToken !== null && MISSING_REQUIREMENT !== null) {
+    return { player: null, deviceId: null, error: MISSING_REQUIREMENT };
   }
   return { player, deviceId, error };
 }

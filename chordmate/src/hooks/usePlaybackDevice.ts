@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchDevices, type SpotifyDevice } from "../lib/spotifyApi";
 import { currentDeviceTraits, findOwnSpotifyApp, ownDeviceTypes } from "../lib/ownSpotifyApp";
-import { BROWSER_CAN_PLAY, CHORDMATE_PLAYER_NAME_PREFIX } from "./useSpotifyPlayer";
+import { CHORDMATE_PLAYER_NAME_PREFIX, useBrowserCanPlay } from "./useSpotifyPlayer";
 
 /** Spotify's types for this device, for finding its Spotify app (see lib/ownSpotifyApp.ts). */
 const OWN_DEVICE_TYPES = ownDeviceTypes(currentDeviceTraits());
@@ -36,6 +36,7 @@ function storeDeviceName(name: string | null) {
  * otherwise the Spotify app on this device (`ownApp`), which must be open to be found.
  */
 export function usePlaybackDevice(accessToken: string | null) {
+  const browserCanPlay = useBrowserCanPlay();
   const [targetName, setTargetNameState] = useState(readStoredDeviceName);
   const [devices, setDevices] = useState<SpotifyDevice[] | null>(null);
 
@@ -75,13 +76,13 @@ export function usePlaybackDevice(accessToken: string | null) {
   const otherDevices = (devices ?? []).filter(
     (device) => !device.name.startsWith(CHORDMATE_PLAYER_NAME_PREFIX)
   );
-  const ownApp = BROWSER_CAN_PLAY ? null : findOwnSpotifyApp(otherDevices, OWN_DEVICE_TYPES);
+  const ownApp = browserCanPlay ? null : findOwnSpotifyApp(otherDevices, OWN_DEVICE_TYPES);
   const target =
     targetName === null
       ? ownApp
       : (otherDevices.find((device) => device.name === targetName) ?? null);
   // This browser needs no listed device; anything else does.
-  const remote = targetName !== null || !BROWSER_CAN_PLAY;
+  const remote = targetName !== null || !browserCanPlay;
   const targetMissing = remote && target === null;
 
   // The chosen device may appear later, e.g. once Spotify is started on it.
@@ -109,6 +110,8 @@ export function usePlaybackDevice(accessToken: string | null) {
     problem: targetMissing && devices !== null ? missingMessage : null,
     /** The Spotify app on this device, where it stands in for this browser. */
     ownApp,
+    /** Whether "this device" is this browser's own player rather than its Spotify app. */
+    browserCanPlay,
     devices,
     refreshDevices,
   };
