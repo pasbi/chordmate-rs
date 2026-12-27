@@ -59,13 +59,14 @@ export default function Help() {
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Auto-scroll</h2>
         <p>
-          While a song plays, the sheet can follow the music: when playback starts, an{" "}
-          <strong>Auto-scroll</strong> button appears below the sheet for a few seconds; a{" "}
-          <strong>▶</strong> at a heading switches it on as well. To make it follow the song's
-          sections, tap <strong>Anchor to</strong> (with the current time) beside a section's
-          heading as that section starts playing, or with the song paused right there. The sheet
-          then glides from heading to heading. Without any anchors, it scrolls in proportion to the
-          song's progress.
+          While a song plays, the sheet can follow the music. Switch it on and off with the
+          auto-scroll button in the <strong>☰</strong> menu (blue while it is on). When playback
+          starts, an <strong>Auto-scroll</strong> button also appears below the sheet for a few
+          seconds, and a <strong>▶</strong> at a heading switches it on as well. To make it follow
+          the song's sections, tap <strong>Anchor to</strong> (with the current time) beside a
+          section's heading as that section starts playing, or with the song paused right there. The
+          sheet then glides from heading to heading. Without any anchors, it scrolls in proportion
+          to the song's progress.
         </p>
         <p>
           An anchored heading shows its time with an anchor: tap it to fine-tune the time (each step

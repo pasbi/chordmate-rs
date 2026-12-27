@@ -500,8 +500,8 @@ export default function SongDetail() {
 
   // Auto-scroll: the sheet follows the music along its anchored sections (see useAutoScroll).
   const sectionAnchors = useSectionAnchors(id, song?.spotifyTrack ?? "");
-  // One state per device: scrolling by hand switches it off; the offer below, or a heading's ▶,
-  // switches it on.
+  // One state per device: the ☰ menu's button switches it on and off; so do, on the way,
+  // scrolling by hand (off) and the offer below or a heading's ▶ (on).
   const autoScrollSetting = useDeviceChoice(AUTO_SCROLL);
   const autoScrollOn = autoScrollSetting.value === "on";
   const setAutoScroll = autoScrollSetting.setValue;
@@ -523,6 +523,11 @@ export default function SongDetail() {
     setAutoScroll("off");
     offerAutoScroll();
   }, [setAutoScroll, offerAutoScroll]);
+  /** The menu's switch. Switching off there makes no offer: it was just declined. */
+  const toggleAutoScroll = () => {
+    setAutoScroll(autoScrollOn ? "off" : "on");
+    setAutoScrollOfferedAt(null);
+  };
   // The offer only shows while the song plays, and is made again when it starts playing.
   const [trackState, setTrackState] = useState<TrackState>("unloaded");
   const playing = trackState === "playing";
@@ -698,6 +703,22 @@ export default function SongDetail() {
                   }}
                 >
                   <PencilIcon className="w-4 h-4" />
+                </Button>
+              )}
+              {!editMode && song.spotifyTrack !== "" && (
+                <Button
+                  variant={autoScrollOn ? "primary" : "secondary"}
+                  className="flex-1"
+                  title={
+                    autoScrollOn
+                      ? "Auto-scroll is on: the sheet follows the music. Tap to switch it off."
+                      : "Auto-scroll is off. Tap to let the sheet follow the music."
+                  }
+                  aria-label="Auto-scroll"
+                  aria-pressed={autoScrollOn}
+                  onClick={toggleAutoScroll}
+                >
+                  <AutoScrollIcon />
                 </Button>
               )}
               <SpellingButton spelling={song.spelling} onChange={saveSpelling} />

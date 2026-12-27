@@ -30,7 +30,10 @@ development); Caddy adds HTTPS on the Pi (`docker-compose.server.yml`, `caddy/`)
 works from any HTTPS device; `scripts/deploy.sh` updates and starts it on the Pi. The
 one-time setup steps are in the README ("Running on a server").
 
-### 2. The Raspberry Pi
+### 2. The Raspberry Pi — running
+
+ChordMate runs on the Pi and is reached at home under `chordmate.pakab.de`. Whether the
+nightly backups below are set up is still to be checked.
 
 - Raspberry Pi OS Lite (64-bit), SSH, Docker with the compose plugin; a fixed address in the
   home network (address reservation in the FRITZ!Box).
@@ -51,7 +54,9 @@ one-time setup steps are in the README ("Running on a server").
 `dedyn.io` names were suspended); at deSEC an A record to herbert's address (192.168.0.13) and
 the token for Caddy. The FRITZ!Box has the DNS rebind exception, Spotify the redirect address.
 
-### 4. Away from home
+### 4. Away from home — installed, untested
+
+WireGuard is set up; reaching ChordMate from outside the home network hasn't been tried yet.
 
 - WireGuard in the FRITZ!Box (Internet → Permit Access → VPN (WireGuard)), one connection per
   device; the WireGuard app on tablet and phone, set up by scanning the FRITZ!Box's QR code.
@@ -61,7 +66,7 @@ the token for Caddy. The FRITZ!Box has the DNS rebind exception, Spotify the red
 - Playback on the tablet goes through its own Spotify app, as at home.
 - About an hour.
 
-### 5. Friends (optional)
+### 5. Friends (optional, only on request)
 
 - Their own WireGuard connection each, restricted to the Pi.
 - ChordMate has one Spotify login and no users: friends would play through the owner's
