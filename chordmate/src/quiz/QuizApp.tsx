@@ -13,6 +13,7 @@ import { RevealScreen } from "./components/RevealScreen";
 import { RoundScreen } from "./components/RoundScreen";
 import { Scoreboard, type Standing } from "./components/Scoreboard";
 import { SetupScreen } from "./components/SetupScreen";
+import { Celebration } from "./components/Celebration";
 import { TurnBanner } from "./components/TurnBanner";
 import { QuizButton } from "./components/ui";
 import { MIN_BUZZER_PLAYERS, type QuizSettings, useQuizSettings } from "./hooks/useQuizSettings";
@@ -36,7 +37,7 @@ import {
   planCategoryGame,
   plannedTracks,
 } from "./lib/categories";
-import { playerColors } from "./lib/players";
+import { playerColors, winnersOf } from "./lib/players";
 import { fetchPlaylist } from "./lib/playlist";
 import { addressWithSeed, newSeed, seededRandom, seedOfAddress, tidySeed } from "./lib/random";
 import {
@@ -69,6 +70,8 @@ type CategoryPlan = {
   plan: CategoryRound[];
   categories: Category[];
   snippetLengthMs: number;
+  /** How much of a song the category "Just a moment" plays at first. */
+  shortestMs: number;
 };
 
 type Stage =
@@ -115,7 +118,7 @@ async function fetchSongs(accessToken: string, settings: QuizSettings) {
   if (settings.playlist === null) {
     throw new Error("Choose a playlist first.");
   }
-  const playlist = await fetchPlaylist(accessToken, settings.playlist.id);
+  const playlist = await fetchPlaylist(accessToken, settings.playlist.id, localStorage);
   if (playlist.tracks.length < MIN_PLAYLIST_SONGS) {
     throw new Error(
       `“${playlist.name}” has too few songs that can be played (${playlist.tracks.length}).`
@@ -131,14 +134,17 @@ function prepareCategoryGame(
 ): CategoryPlan {
   const players = namedPlayers(settings.players);
   const snippetLengthMs = settings.snippetSeconds * 1000;
+  const shortestMs = settings.shortestSeconds * 1000;
   return {
     players,
     snippetLengthMs,
+    shortestMs,
     categories: availableCategories(tracks),
     plan: planCategoryGame(
       tracks,
       players.length * settings.songsPerPlayer,
       snippetLengthMs,
+      shortestMs,
       random
     ),
   };
@@ -497,6 +503,16 @@ export default function QuizApp() {
                 }
                 onNext={() => next(stage.game)}
               />
+              <Celebration
+                // A new show for every song.
+                key={stage.game.scores.length}
+                players={
+                  stage.game.scores[stage.game.scores.length - 1].total > 0
+                    ? [playerOfRound(stage.game, stage.game.scores.length - 1)]
+                    : []
+                }
+                replayable={false}
+              />
               {stage.game.players.length > 1 && (
                 <Scoreboard title="Standings" standings={standingsOf(stage.game)} />
               )}
@@ -526,6 +542,7 @@ export default function QuizApp() {
               bonusRule={settings.bonusRule}
               playback={playback}
               snippet={snippet}
+              shortestMs={stage.game.shortestMs}
               settleYear={settleYear}
               yearKnown={yearKnown}
               onDone={finish}
@@ -539,6 +556,7 @@ export default function QuizApp() {
               players={stage.game.players}
               categories={stage.game.categories}
               snippetLengthMs={stage.game.snippetLengthMs}
+              shortestMs={stage.game.shortestMs}
               playback={playback}
               snippet={snippet}
               settleYear={settleYear}
@@ -550,6 +568,10 @@ export default function QuizApp() {
           {stage.kind === "done" && (
             <>
               <Scoreboard title="Result" standings={stage.standings} />
+              <Celebration
+                players={winnersOf(stage.standings.map((standing) => standing.points))}
+                replayable
+              />
               {playedSeed !== null && (
                 <p className="text-sm text-indigo-300">
                   This game's seed was{" "}

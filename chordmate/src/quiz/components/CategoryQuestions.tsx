@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Snippet } from "../hooks/useSnippet";
-import { COVER_REVEAL_MS, coverPoints, moved, SHORTEST_STEPS } from "../lib/categories";
+import { COVER_REVEAL_MS, coverPoints, moved, type shortestSteps } from "../lib/categories";
 import { artistLabel, type Round } from "../lib/game";
 import { SnippetPlayer } from "./RoundScreen";
 import { BigOptions, Card, QuizButton } from "./ui";
@@ -97,15 +97,18 @@ export function YearQuestion({
 }
 
 /**
- * The title from as little of the song as possible: it plays for a second; each "hear more"
+ * The title from as little of the song as possible: it plays for a moment; each "hear more"
  * plays a longer piece from the same place and lowers what the title is worth.
  */
 export function ShortestQuestion({
+  steps,
   round,
   snippet,
   onPlay,
   onAnswer,
 }: {
+  /** How much is heard at each step, and what the title is then worth. */
+  steps: ReturnType<typeof shortestSteps>;
   round: Round;
   snippet: Snippet;
   /** Plays the song's first `lengthMs` from where its snippet starts. */
@@ -114,8 +117,8 @@ export function ShortestQuestion({
 }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
-  const step = SHORTEST_STEPS[stepIndex];
-  const next = SHORTEST_STEPS[stepIndex + 1];
+  const step = steps[stepIndex];
+  const next = steps.at(stepIndex + 1);
   return (
     <>
       <SnippetPlayer

@@ -9,6 +9,7 @@ import {
   plannedTracks,
   roundsOf,
   SORT_SIZE,
+  roundLabel,
   sortPoints,
   withPlayableRound,
 } from "./categories";
@@ -94,7 +95,7 @@ describe("availableCategories", () => {
 });
 
 describe("planCategoryGame", () => {
-  const plan = planCategoryGame(PLAYLIST, 40, 20000, seededRandom(5));
+  const plan = planCategoryGame(PLAYLIST, 40, 20000, 1000, seededRandom(5));
 
   it("plans the rounds asked for, never the same category twice in a row", () => {
     expect(plan).toHaveLength(40);
@@ -121,13 +122,13 @@ describe("planCategoryGame", () => {
   });
 
   it("uses every song before one comes up again", () => {
-    const short = planCategoryGame(PLAYLIST, 6, 20000, seededRandom(9));
+    const short = planCategoryGame(PLAYLIST, 6, 20000, 1000, seededRandom(9));
     const uris = plannedTracks(short).map((song) => song.uri);
     expect(new Set(uris).size).toBe(uris.length);
   });
 
   it("asks no song twice in a category before all of its songs were asked there", () => {
-    const long = planCategoryGame(PLAYLIST, 80, 20000, seededRandom(4));
+    const long = planCategoryGame(PLAYLIST, 80, 20000, 1000, seededRandom(4));
     for (const category of ["title", "artist", "year", "shortest", "cover"]) {
       const uris = long
         .filter((round) => round.category === category)
@@ -139,7 +140,7 @@ describe("planCategoryGame", () => {
   });
 
   it("brings songs up equally often over a long game", () => {
-    const long = planCategoryGame(PLAYLIST, 80, 20000, seededRandom(4));
+    const long = planCategoryGame(PLAYLIST, 80, 20000, 1000, seededRandom(4));
     const counts = new Map<string, number>();
     for (const song of plannedTracks(long)) {
       counts.set(song.uri, (counts.get(song.uri) ?? 0) + 1);
@@ -153,7 +154,7 @@ describe("planCategoryGame", () => {
       ...song,
       coverUrl: i < 4 ? song.coverUrl : null,
     }));
-    const covers = planCategoryGame(fewCovers, 60, 20000, seededRandom(2)).filter(
+    const covers = planCategoryGame(fewCovers, 60, 20000, 1000, seededRandom(2)).filter(
       (round) => round.category === "cover"
     );
     expect(covers.length).toBeGreaterThan(4);
@@ -162,7 +163,7 @@ describe("planCategoryGame", () => {
 });
 
 describe("the order of a game's year lookups and rounds", () => {
-  const plan = planCategoryGame(PLAYLIST, 20, 20000, seededRandom(5));
+  const plan = planCategoryGame(PLAYLIST, 20, 20000, 1000, seededRandom(5));
   const categories = (rounds: typeof plan) => rounds.map((round) => round.category);
 
   it("looks up the songs of rounds scored by years first", () => {
@@ -188,5 +189,15 @@ describe("the order of a game's year lookups and rounds", () => {
   it("plays a round scored by years if nothing else is left", () => {
     const onlyYears = plan.filter(needsYears);
     expect(withPlayableRound(onlyYears, 0, () => false)).toEqual(onlyYears);
+  });
+});
+
+describe("roundLabel", () => {
+  it("counts a round per go of every player", () => {
+    expect(roundLabel(0, 40, 2)).toBe("Round 1 of 20");
+    expect(roundLabel(1, 40, 2)).toBe("Round 1 of 20");
+    expect(roundLabel(2, 40, 2)).toBe("Round 2 of 20");
+    expect(roundLabel(39, 40, 2)).toBe("Round 20 of 20");
+    expect(roundLabel(4, 5, 1)).toBe("Round 5 of 5");
   });
 });

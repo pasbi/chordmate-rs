@@ -10,6 +10,8 @@ import {
   type CategoryRound,
   roundsOf,
   sortPoints,
+  roundLabel,
+  shortestSteps,
   withPlayableRound,
 } from "../lib/categories";
 import { artistLabel, type Round, yearPoints } from "../lib/game";
@@ -22,6 +24,7 @@ import {
 } from "./CategoryQuestions";
 import { ResultRow, SolutionCard } from "./RevealScreen";
 import { Scoreboard, type Standing } from "./Scoreboard";
+import { Celebration } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
 import { Card, QuizButton } from "./ui";
 import { Wheel } from "./Wheel";
@@ -47,6 +50,8 @@ type RoundProps = {
   /** The categories on the wheel. */
   categories: readonly Category[];
   snippetLengthMs: number;
+  /** How much of a song "Just a moment" plays at first. */
+  shortestMs: number;
   playback: Playback;
   snippet: Snippet;
   /** A round with its year made sure of; null if the game ended meanwhile. */
@@ -92,6 +97,7 @@ function CategoryRoundScreen({
   planned,
   categories,
   snippetLengthMs,
+  shortestMs,
   playback,
   snippet,
   settleYear,
@@ -200,6 +206,7 @@ function CategoryRoundScreen({
       case "shortest":
         return (
           <ShortestQuestion
+            steps={shortestSteps(shortestMs)}
             round={planned.round}
             snippet={snippet}
             onPlay={(lengthMs) => playFromStart(planned.round, lengthMs)}
@@ -308,7 +315,8 @@ export function CategoryGame({
   const [rounds, setRounds] = useState(() => withPlayableRound(plan, 0, yearKnown));
   const [totals, setTotals] = useState(() => players.map(() => 0));
   // Whether the current round's points are in the totals already: from its solution on.
-  const [scored, setScored] = useState(false);
+  const [scoredPoints, setScoredPoints] = useState<number | null>(null);
+  const scored = scoredPoints !== null;
   const player = roundIndex % players.length;
   // Someone playing alone needs no color to tell them that it is their turn.
   useShowTurn(players.length > 1 ? player : null);
@@ -326,7 +334,7 @@ export function CategoryGame({
 
   const score = (points: number) => {
     setTotals(totals.map((total, i) => (i === player ? total + points : total)));
-    setScored(true);
+    setScoredPoints(points);
   };
 
   const next = () => {
@@ -336,7 +344,7 @@ export function CategoryGame({
     }
     // The solved song stops; the next round begins at the wheel.
     playback.pause().catch(console.error);
-    setScored(false);
+    setScoredPoints(null);
     setRounds(withPlayableRound(rounds, roundIndex + 1, yearKnown));
     setRoundIndex(roundIndex + 1);
   };
@@ -356,7 +364,7 @@ export function CategoryGame({
           <span />
         )}
         <span className="justify-self-end text-indigo-200 tabular-nums">
-          Round {roundIndex + 1} of {plan.length}
+          {roundLabel(roundIndex, plan.length, players.length)}
         </span>
       </div>
       <CategoryRoundScreen
@@ -364,11 +372,14 @@ export function CategoryGame({
         key={roundIndex}
         planned={rounds[roundIndex]}
         playback={playback}
-        nextLabel={last ? "Show the result" : "Next round"}
+        nextLabel={last ? "Show the result" : "Next question"}
         onScored={score}
         onNext={next}
         {...shared}
       />
+      {scoredPoints !== null && scoredPoints > 0 && (
+        <Celebration players={[player]} replayable={false} />
+      )}
       {/* Only with a solution: a question has the screen to itself. */}
       {players.length > 1 && scored && (
         <Scoreboard title="Standings" standings={standingsOf(totals, played)} />

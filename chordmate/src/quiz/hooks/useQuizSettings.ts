@@ -3,6 +3,8 @@ import { BONUS_RULES, type BonusRule } from "../lib/buzzer";
 import type { PlaylistSummary } from "../lib/playlist";
 
 export const SNIPPET_SECONDS = [5, 10, 20, 30] as const;
+/** How much is heard at first in the category "Just a moment" (see lib/categories.ts). */
+export const SHORTEST_SECONDS = [1, 2, 3, 5] as const;
 export const MAX_PLAYERS = 8;
 export const MAX_SONGS_PER_PLAYER = 20;
 /**
@@ -31,6 +33,7 @@ export type QuizSettings = {
   players: string[];
   songsPerPlayer: number;
   snippetSeconds: number;
+  shortestSeconds: number;
 };
 
 const DEFAULTS: QuizSettings = {
@@ -41,6 +44,7 @@ const DEFAULTS: QuizSettings = {
   players: ["Player 1"],
   songsPerPlayer: 5,
   snippetSeconds: 20,
+  shortestSeconds: 2,
 };
 
 const STORAGE_KEY = "songquiz.settings";
@@ -61,8 +65,16 @@ function validPlaylist(stored: unknown): PlaylistSummary | null {
 
 /** What was stored, as far as it is still valid; the defaults for the rest. */
 function validSettings(stored: unknown): QuizSettings {
-  const { playlist, mode, questions, bonusRule, players, songsPerPlayer, snippetSeconds } =
-    (stored ?? {}) as Record<string, unknown>;
+  const {
+    playlist,
+    mode,
+    questions,
+    bonusRule,
+    players,
+    songsPerPlayer,
+    snippetSeconds,
+    shortestSeconds,
+  } = (stored ?? {}) as Record<string, unknown>;
   const names = Array.isArray(players)
     ? players.filter((name) => typeof name === "string").slice(0, MAX_PLAYERS)
     : [];
@@ -79,6 +91,8 @@ function validSettings(stored: unknown): QuizSettings {
         : DEFAULTS.songsPerPlayer,
     snippetSeconds:
       SNIPPET_SECONDS.find((seconds) => seconds === snippetSeconds) ?? DEFAULTS.snippetSeconds,
+    shortestSeconds:
+      SHORTEST_SECONDS.find((seconds) => seconds === shortestSeconds) ?? DEFAULTS.shortestSeconds,
   };
 }
 

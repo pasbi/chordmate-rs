@@ -18,7 +18,7 @@ import {
 export const CATEGORIES = ["title", "artist", "year", "shortest", "sort", "cover"] as const;
 /**
  * - `title`, `artist`, `year`: a snippet plays, and that one thing is asked.
- * - `shortest`: the title from one second of the song; more can be heard for fewer points.
+ * - `shortest`: the title from a moment of the song; more can be heard for fewer points.
  * - `sort`: a few songs, named by artist and title, are put in the order they came out.
  * - `cover`: the album from its cover, which starts blurred and sharpens.
  */
@@ -56,11 +56,11 @@ export const CATEGORY_INFO: Record<
       "No buzzers: the song plays, everyone guesses its year, and the nearest wins.",
   },
   shortest: {
-    name: "One second",
-    onWheel: "1 second",
-    description: "You hear one second of a song. Name it, or hear more of it for fewer points.",
+    name: "Just a moment",
+    onWheel: "Moment",
+    description: "You hear only a moment of a song. Name it, or hear more of it for fewer points.",
     buzzerDescription:
-      "You hear one second of a song. Buzz to name it, or let more of it play for fewer points.",
+      "You hear only a moment of a song. Buzz to name it, or let more of it play for fewer points.",
   },
   sort: {
     name: "Put in order",
@@ -79,12 +79,18 @@ export const CATEGORY_INFO: Record<
   },
 };
 
-/** How much of the song is heard at each step of `shortest`, and what the title is then worth. */
-export const SHORTEST_STEPS = [
-  { lengthMs: 1000, points: 10 },
-  { lengthMs: 3000, points: 7 },
-  { lengthMs: 10000, points: 4 },
-] as const;
+/**
+ * How much of the song is heard at each step of `shortest`, and what the title is then worth:
+ * the first piece is as long as the game's settings say (`shortestMs`), the second three times
+ * and the last ten times as long.
+ */
+export function shortestSteps(shortestMs: number) {
+  return [
+    { lengthMs: shortestMs, points: 10 },
+    { lengthMs: 3 * shortestMs, points: 7 },
+    { lengthMs: 10 * shortestMs, points: 4 },
+  ] as const;
+}
 
 /** How many songs are put in order in `sort`. */
 export const SORT_SIZE = 4;
@@ -202,6 +208,7 @@ export function planCategoryGame(
   tracks: readonly QuizTrack[],
   roundCount: number,
   snippetLengthMs: number,
+  shortestMs: number,
   random: Random
 ): CategoryRound[] {
   const categories = availableCategories(tracks);
@@ -227,7 +234,7 @@ export function planCategoryGame(
       case "title":
         return titleRound();
       case "shortest": {
-        const longest = SHORTEST_STEPS[SHORTEST_STEPS.length - 1].lengthMs;
+        const longest = shortestSteps(shortestMs)[2].lengthMs;
         return { category, round: roundOf(draw(category, any)!, longest) };
       }
       case "artist": {
@@ -325,4 +332,13 @@ export function withPlayableRound(
     return [...plan];
   }
   return plan.map((planned, i) => (i === index ? plan[swap] : i === swap ? plan[index] : planned));
+}
+
+/**
+ * Which round a game is in, for its `spinIndex`th spin of `spinCount`: a round is over once
+ * every player has spun the wheel.
+ */
+export function roundLabel(spinIndex: number, spinCount: number, playerCount: number) {
+  const round = Math.floor(spinIndex / playerCount) + 1;
+  return `Round ${round} of ${Math.ceil(spinCount / playerCount)}`;
 }

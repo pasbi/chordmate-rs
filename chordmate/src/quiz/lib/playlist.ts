@@ -1,5 +1,6 @@
 import { spotifyGet } from "../../lib/spotifyApi";
 import type { QuizTrack } from "./game";
+import { keepTracks, keptTracks, type SongStore } from "./playlistCache";
 import { cleanTitle } from "./titles";
 
 /**
@@ -39,7 +40,16 @@ export type PlaylistTrack = {
 /** `item` since Spotify's changes of February 2026, `track` before them. */
 type PlaylistEntry = { item?: PlaylistTrack | null; track?: PlaylistTrack | null };
 type PlaylistPage = { items: PlaylistEntry[]; next: string | null };
-type PlaylistInfo = { name: string; owner: { display_name: string | null } };
+type PlaylistInfo = {
+  name: string;
+  owner: { display_name: string | null };
+  /** Changes whenever the playlist does. */
+  snapshot_id: string;
+  /** How many entries it has: `items` since Spotify's changes of February 2026, else `tracks`. */
+  items?: { total: number } | null;
+  tracks?: { total: number } | null;
+};
+const INFO_FIELDS = "name,owner(display_name),snapshot_id,items(total),tracks(total)";
 
 const TRACK_FIELDS =
   "type,uri,name,duration_ms,is_local,is_playable,external_ids(isrc),artists(name)," +
@@ -88,30 +98,52 @@ function withoutRepeats(tracks: QuizTrack[]) {
 
 export type Playlist = { id: string; name: string; owner: string; tracks: QuizTrack[] };
 
+function fetchPage(accessToken: string, id: string, offset: number) {
+  const query = `market=from_token&limit=${PAGE_SIZE}&offset=${offset}&fields=${encodeURIComponent(PAGE_FIELDS)}`;
+  return spotifyGet<PlaylistPage>(accessToken, `/playlists/${id}/items?${query}`);
+}
+
+/** Where each page of a playlist with `total` entries begins, up to MAX_TRACKS. */
+export function pageOffsets(total: number) {
+  const pageCount = Math.ceil(Math.min(total, MAX_TRACKS) / PAGE_SIZE);
+  return Array.from({ length: pageCount }, (_, page) => page * PAGE_SIZE);
+}
+
+/** All songs of a playlist with `total` entries, its pages asked for at the same time. */
+async function fetchTracks(accessToken: string, id: string, total: number) {
+  const pages = await Promise.all(
+    pageOffsets(total).map((offset) => fetchPage(accessToken, id, offset))
+  );
+  return withoutRepeats(
+    pages.flatMap((page) => page.items).flatMap((entry) => quizTrackOf(entry) ?? [])
+  );
+}
+
 /**
  * A playlist's songs. Works for the user's own playlists and other users' public ones; not for
  * playlists made by Spotify itself, which Spotify doesn't hand to apps like this one.
+ *
+ * The songs are kept in `store`: as long as the playlist doesn't change, its next game starts
+ * after one small request instead of one per 50 songs.
  */
-export async function fetchPlaylist(accessToken: string, id: string): Promise<Playlist> {
+export async function fetchPlaylist(
+  accessToken: string,
+  id: string,
+  store: SongStore
+): Promise<Playlist> {
   const info = await spotifyGet<PlaylistInfo>(
     accessToken,
-    `/playlists/${id}?fields=${encodeURIComponent("name,owner(display_name)")}`
+    `/playlists/${id}?fields=${encodeURIComponent(INFO_FIELDS)}`
   );
-  const tracks: QuizTrack[] = [];
-  for (let offset = 0; offset < MAX_TRACKS; offset += PAGE_SIZE) {
-    const query = `market=from_token&limit=${PAGE_SIZE}&offset=${offset}&fields=${encodeURIComponent(PAGE_FIELDS)}`;
-    const page = await spotifyGet<PlaylistPage>(accessToken, `/playlists/${id}/items?${query}`);
-    tracks.push(...page.items.flatMap((entry) => quizTrackOf(entry) ?? []));
-    if (page.next === null) {
-      break;
-    }
+  const playlist = { id, name: info.name, owner: info.owner.display_name ?? "" };
+  const kept = keptTracks(store, id, info.snapshot_id);
+  if (kept !== null) {
+    return { ...playlist, tracks: kept };
   }
-  return {
-    id,
-    name: info.name,
-    owner: info.owner.display_name ?? "",
-    tracks: withoutRepeats(tracks),
-  };
+  const total = info.items?.total ?? info.tracks?.total ?? MAX_TRACKS;
+  const tracks = await fetchTracks(accessToken, id, total);
+  keepTracks(store, id, info.snapshot_id, tracks);
+  return { ...playlist, tracks };
 }
 
 /** A playlist as shown for choosing one, without its songs. */

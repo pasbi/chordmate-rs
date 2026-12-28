@@ -151,15 +151,14 @@ export function Wheel<T extends string>({
       >
         <path d="M2 2h20L12 28z" className="fill-amber-300 stroke-amber-600" strokeWidth="1.5" />
       </svg>
+      {/* The whole wheel is the button: there is nothing else to tap on it. */}
       <button
         type="button"
         disabled={phase !== "idle"}
         onClick={() => setPhase("spinning")}
-        className={`absolute inset-0 m-auto w-24 h-24 rounded-full text-xl font-extrabold text-amber-950 disabled:text-amber-950/50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fuchsia-300 ${
-          phase === "idle" ? "wheel-spin-invite" : ""
-        }`}
+        className="absolute inset-0 grid place-items-center rounded-full text-xl font-extrabold text-amber-950 disabled:text-amber-950/50 enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fuchsia-300"
       >
-        Spin
+        <span className={`inline-block ${phase === "idle" ? "wheel-spin-invite" : ""}`}>Spin</span>
       </button>
     </div>
   );

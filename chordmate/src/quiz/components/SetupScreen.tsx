@@ -7,6 +7,7 @@ import {
   MAX_PLAYERS,
   MAX_SONGS_PER_PLAYER,
   type QuizSettings,
+  SHORTEST_SECONDS,
   SNIPPET_SECONDS,
 } from "../hooks/useQuizSettings";
 import { BONUS_RULES, type BonusRule } from "../lib/buzzer";
@@ -94,7 +95,7 @@ function Choice<T extends number>({
 
 const MODE_LABELS: Record<GameMode, string> = { turns: "Take turns", buzzer: "Buzzer" };
 const MODE_DESCRIPTIONS: Record<GameMode, string> = {
-  turns: "The players take turns; each round is one player's.",
+  turns: "The players take turns; each question is one player's.",
   buzzer: "Everyone plays at once, each with a buzzer; the first to buzz answers.",
 };
 
@@ -106,7 +107,7 @@ const QUESTION_DESCRIPTIONS: Record<QuestionSet, string> = {
   classic:
     "Every song asks for all three. With buzzers: the first to buzz names the song, then everyone guesses artist and year.",
   categories:
-    "A wheel decides each round: song, artist, year, one second of a song, songs to put in order, or an album cover that sharpens. Ten points a round.",
+    "A wheel decides each question: song, artist, year, one second of a song, songs to put in order, or an album cover that sharpens. Ten points each.",
 };
 
 const BONUS_RULE_LABELS: Record<BonusRule, string> = {
@@ -283,7 +284,7 @@ export function SetupScreen({
           </>
         )}
         <Choice
-          label={withCategories ? "Rounds per player" : "Songs per player"}
+          label={withCategories ? "Rounds" : "Songs per player"}
           choices={SONGS_PER_PLAYER}
           value={settings.songsPerPlayer}
           format={String}
@@ -296,6 +297,15 @@ export function SetupScreen({
           format={(seconds) => `${seconds} s`}
           onChange={(snippetSeconds) => onChange({ snippetSeconds })}
         />
+        {withCategories && (
+          <Choice
+            label="“Just a moment” plays"
+            choices={SHORTEST_SECONDS}
+            value={settings.shortestSeconds}
+            format={(seconds) => `${seconds} s`}
+            onChange={(shortestSeconds) => onChange({ shortestSeconds })}
+          />
+        )}
       </Card>
       <Card title="Seed">
         <div className="flex gap-2">

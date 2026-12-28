@@ -11,8 +11,9 @@ import {
   type CategoryRound,
   coverPoints,
   roundsOf,
-  SHORTEST_STEPS,
+  shortestSteps,
   sortPoints,
+  roundLabel,
   withPlayableRound,
 } from "../lib/categories";
 import {
@@ -38,6 +39,8 @@ import { CoverCountdown, SortQuestion } from "./CategoryQuestions";
 import { SolutionCard } from "./RevealScreen";
 import { SnippetPlayer } from "./RoundScreen";
 import { Scoreboard, type Standing } from "./Scoreboard";
+import { scorersOf } from "../lib/players";
+import { Celebration } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
 import { Card, QuizButton } from "./ui";
 import { Wheel } from "./Wheel";
@@ -55,6 +58,8 @@ type RoundProps = {
   /** The players' points before this round. */
   totals: number[];
   listenMs: number;
+  /** How much of a song "Just a moment" plays at first. */
+  shortestMs: number;
   /** In which order the year is guessed (see lib/buzzer.ts). */
   bonusRule: BonusRule;
   playback: Playback;
@@ -67,23 +72,21 @@ type RoundProps = {
   onEnd: () => void;
 };
 
-/** The wheel, spun by one of the players in turn, and what its category asks of everyone. */
+/** The wheel, which anyone may spin, and what its category asks of everyone. */
 function SpinFirst({
   planned,
   categories,
-  spinner,
   onGo,
 }: {
   planned: CategoryRound;
   categories: readonly Category[];
-  spinner: React.ReactNode;
   onGo: () => void;
 }) {
   const [spun, setSpun] = useState(false);
   const info = CATEGORY_INFO[planned.category];
   return (
     <>
-      {spinner}
+      <p className="text-center text-2xl sm:text-3xl font-bold">Spin the wheel</p>
       <Wheel
         segments={categories.map((id) => ({ id, label: CATEGORY_INFO[id].onWheel }))}
         target={planned.category}
@@ -95,7 +98,8 @@ function SpinFirst({
             <p className="text-lg">{info.buzzerDescription}</p>
             {planned.category !== "year" && (
               <p className="text-sm text-indigo-300">
-                A wrong answer costs {-WRONG_ANSWER_POINTS} points and puts you out for the round.
+                A wrong answer costs {-WRONG_ANSWER_POINTS} points and puts you out for this
+                question.
               </p>
             )}
           </Card>
@@ -135,7 +139,8 @@ function RoundReveal({
   return (
     <>
       {children}
-      <Card title="This round">
+      <Celebration players={scorersOf(scores)} replayable={false} />
+      <Card title="This question">
         <table className="w-full">
           <tbody>
             {scores.map((score, player) => (
@@ -215,11 +220,11 @@ function choiceOf(planned: CategoryRound) {
 /** A category with buzzers: the first to buzz answers (see lib/categoryBuzzer.ts). */
 function RaceRound({
   planned,
-  roundIndex,
   categories,
   players,
   totals,
   listenMs,
+  shortestMs,
   playback,
   snippet,
   settleYear,
@@ -241,7 +246,7 @@ function RaceRound({
   const withSong = category === "title" || category === "artist";
   const { phase } = race;
   // The page takes the color of whoever acts alone: who spins the wheel, then who buzzed.
-  useShowTurn(!started ? roundIndex % players.length : phase === "answering" ? race.buzzer : null);
+  useShowTurn(started && phase === "answering" ? race.buzzer : null);
 
   // The round's clock runs while the song sounds, or while the cover sharpens.
   const clockRuns =
@@ -265,8 +270,9 @@ function RaceRound({
         }
       });
   };
+  const steps = shortestSteps(shortestMs);
   const playStep = (index: number) =>
-    void snippet.play(round.track.uri, round.snippetStartMs, SHORTEST_STEPS[index].lengthMs);
+    void snippet.play(round.track.uri, round.snippetStartMs, steps[index].lengthMs);
   const startMusic = () => {
     if (withSong) {
       listen(race.elapsedMs);
@@ -288,7 +294,7 @@ function RaceRound({
       case "artist":
         return titlePoints(elapsed(), listenMs);
       case "shortest":
-        return SHORTEST_STEPS[stepIndex].points;
+        return steps[stepIndex].points;
       case "cover":
         return coverPoints(elapsed());
       default:
@@ -375,11 +381,6 @@ function RaceRound({
       <SpinFirst
         planned={planned}
         categories={categories}
-        spinner={
-          <TurnBanner players={players} player={roundIndex % players.length}>
-            spin the wheel
-          </TurnBanner>
-        }
         onGo={() => {
           setStarted(true);
           startMusic();
@@ -410,13 +411,13 @@ function RaceRound({
           />
         );
       case "shortest": {
-        const next = SHORTEST_STEPS[stepIndex + 1];
+        const next = steps.at(stepIndex + 1);
         return (
           <div className="flex flex-wrap items-center gap-3">
             <span className="flex-1 text-lg font-semibold">
               {snippet.status === "failed"
                 ? (snippet.error ?? "The song didn't play.")
-                : `Which song was that? Worth ${SHORTEST_STEPS[stepIndex].points} points`}
+                : `Which song was that? Worth ${steps[stepIndex].points} points`}
             </span>
             {next === undefined ? (
               <QuizButton variant="quiet" onClick={() => playStep(stepIndex)}>
@@ -579,14 +580,8 @@ function YearRound({
   const [guesses, setGuesses] = useState<number[]>([]);
   const [guess, setGuess] = useState<number | null>(null);
   const [solved, setSolved] = useState<Round | null>(null);
-  // The page takes the color of who spins the wheel, then of each player as they guess.
-  useShowTurn(
-    !started
-      ? roundIndex % players.length
-      : guesses.length < players.length
-        ? order[guesses.length]
-        : null
-  );
+  // The page takes the color of each player as they guess.
+  useShowTurn(started && guesses.length < players.length ? order[guesses.length] : null);
 
   const playSnippet = () => void snippet.play(round.track.uri, round.snippetStartMs, listenMs);
 
@@ -611,11 +606,6 @@ function YearRound({
       <SpinFirst
         planned={planned}
         categories={categories}
-        spinner={
-          <TurnBanner players={players} player={roundIndex % players.length}>
-            spin the wheel
-          </TurnBanner>
-        }
         onGo={() => {
           setStarted(true);
           playSnippet();
@@ -709,14 +699,14 @@ export function BuzzerCategoryGame({
     roundIndex,
     players,
     totals,
-    nextLabel: last ? "Show the result" : "Next round",
+    nextLabel: last ? "Show the result" : "Next question",
     onNext: next,
     ...shared,
   };
   return (
     <>
       <p className="text-indigo-200 tabular-nums">
-        Round {roundIndex + 1} of {plan.length}
+        {roundLabel(roundIndex, plan.length, players.length)}
       </p>
       {planned.category === "year" ? (
         // A new round starts at the wheel.

@@ -79,20 +79,22 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
 - Mode "Take turns": one song per player in turn, who answers all three; ▶ plays
   the snippet again. Title and artist give 10 points each; the year 10 if
   exact, 8 if one year off, 5 if two, 3 if three to five.
-- With "Questions" set to "Categories", each round asks one thing only,
+- With "Questions" set to "Categories", each question asks one thing only,
   decided by a wheel a player spins, for at most 10 points: the song, the
-  artist or the year from a snippet; the song from one second of it (10
-  points; hearing 3 seconds leaves 7, hearing 10 leaves 4); four songs, named
+  artist or the year from a snippet; the song from a moment of it (1 to 5
+  seconds, as chosen, for 10 points; hearing three times as much leaves 7,
+  ten times as much 4); four songs, named
   but not played, to drag into the order they came out; or the album from its
   cover, which starts blurred and sharpens over 20 seconds (10 points at
   once, falling to 4). Covers are only taken from tracks on an artist's own
   album, not from singles or compilations, and a category the playlist can't
   fill (e.g. ordering songs that are all of the same year) is left off the
-  wheel. No song is asked twice while another would do.
-  - In mode "Take turns" the round is one player's; ordering gives points for
+  wheel. No song is asked twice while another would do. A round is a spin
+  for each player.
+  - In mode "Take turns" the question is one player's; ordering gives points for
     the share of pairs of songs that stand the right way round.
   - In mode "Buzzer" everyone races: the first to buzz answers, a wrong answer
-    costs 5 points and puts the player out for the round, and "Nobody knows"
+    costs 5 points and puts the player out for the question, and "Nobody knows"
     skips it. Ordering is buzzed once a player knows the order, which they
     then have 30 seconds to arrange; only a fully right order counts. The
     year has no buzz: everyone guesses in turn, and the nearest guess wins.
@@ -115,7 +117,9 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
   changes places with a later round if they aren't in yet. The years of
   those rounds are looked up first.
 - Each player has a color: for their buzzer, for their name when it is their
-  turn alone, and for the polka dots on the page's background meanwhile.
+  turn alone, and for the polka dots on the page's background meanwhile. Whoever scores with
+  a question gets a show in their color with its solution (confetti,
+  fireworks or soap bubbles, plain or made of emojis), and so does the winner with the result.
 - The year is when the song first came out, looked up at
   [MusicBrainz](https://musicbrainz.org) and kept in the database; Spotify only
   knows the date of the release a track is on, which for a remaster or a

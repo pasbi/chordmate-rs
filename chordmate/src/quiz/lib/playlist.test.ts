@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { playlistIdOf, playlistSummaryOf, type PlaylistTrack, quizTrackOf } from "./playlist";
+import {
+  pageOffsets,
+  playlistIdOf,
+  playlistSummaryOf,
+  type PlaylistTrack,
+  quizTrackOf,
+} from "./playlist";
 
 const ID = "70N5mgNl3QBQB09zXoa72h";
 
@@ -99,5 +105,18 @@ describe("playlistSummaryOf", () => {
 
   it("skips the gaps Spotify leaves for its own playlists", () => {
     expect(playlistSummaryOf(null)).toBeNull();
+  });
+});
+
+describe("pageOffsets", () => {
+  it("covers every entry with pages of 50", () => {
+    expect(pageOffsets(0)).toEqual([]);
+    expect(pageOffsets(37)).toEqual([0]);
+    expect(pageOffsets(50)).toEqual([0]);
+    expect(pageOffsets(120)).toEqual([0, 50, 100]);
+  });
+
+  it("stops at a thousand songs", () => {
+    expect(pageOffsets(5000)).toHaveLength(20);
   });
 });

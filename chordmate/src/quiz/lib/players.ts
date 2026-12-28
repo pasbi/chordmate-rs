@@ -18,3 +18,17 @@ const PLAYER_COLORS = [
 export function playerColors(player: number) {
   return PLAYER_COLORS[player % PLAYER_COLORS.length];
 }
+
+/**
+ * Who gets the show after a question: the players who made the most points with it, and
+ * nobody if nobody made any.
+ */
+export function scorersOf(points: readonly number[]): number[] {
+  return winnersOf(points).filter((player) => points[player] > 0);
+}
+
+/** The numbers of the players with the most points; several if they are level. */
+export function winnersOf(points: readonly number[]): number[] {
+  const most = Math.max(...points);
+  return points.flatMap((own, player) => (own === most ? [player] : []));
+}
