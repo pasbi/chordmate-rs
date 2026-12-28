@@ -29,6 +29,23 @@ describe("lookUpYearsAhead", () => {
     expect(started).toEqual(["a", "b"]);
   });
 
+  it("looks up a song at once when its year is asked for before its turn", async () => {
+    const started: string[] = [];
+    let finishFirst: (year: number) => void = () => {};
+    const first = new Promise<number>((resolve) => (finishFirst = resolve));
+    const lookups = lookUpYearsAhead([track("a"), track("b"), track("c")], (asked) => {
+      started.push(asked.title);
+      return asked.title === "a" ? first : Promise.resolve(1990);
+    });
+    // "a" is still being looked up, and "b" would be next.
+    expect(await lookups.yearOf(track("c"))).toBe(1990);
+    expect(started).toEqual(["a", "c"]);
+    finishFirst(1985);
+    expect(await lookups.yearOf(track("b"))).toBe(1990);
+    // "c" isn't looked up again when its turn comes.
+    expect(started).toEqual(["a", "c", "b"]);
+  });
+
   it("goes on after a failed lookup, which counts as unknown", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const lookups = lookUpYearsAhead([track("a"), track("b")], async (asked) => {
