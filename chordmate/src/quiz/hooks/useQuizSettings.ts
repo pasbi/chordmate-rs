@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { BONUS_RULES, type BonusRule } from "../lib/buzzer";
+import { CATEGORIES, type Category } from "../lib/categories";
 import type { PlaylistSummary } from "../lib/playlist";
 
 export const SNIPPET_SECONDS = [5, 10, 20, 30] as const;
@@ -34,6 +35,8 @@ export type QuizSettings = {
   songsPerPlayer: number;
   snippetSeconds: number;
   shortestSeconds: number;
+  /** The categories on the wheel; at least one. */
+  categories: Category[];
 };
 
 const DEFAULTS: QuizSettings = {
@@ -45,6 +48,7 @@ const DEFAULTS: QuizSettings = {
   songsPerPlayer: 5,
   snippetSeconds: 20,
   shortestSeconds: 2,
+  categories: [...CATEGORIES],
 };
 
 const STORAGE_KEY = "songquiz.settings";
@@ -74,11 +78,15 @@ function validSettings(stored: unknown): QuizSettings {
     songsPerPlayer,
     snippetSeconds,
     shortestSeconds,
+    categories,
   } = (stored ?? {}) as Record<string, unknown>;
   const names = Array.isArray(players)
     ? players.filter((name) => typeof name === "string").slice(0, MAX_PLAYERS)
     : [];
   const songs = Number(songsPerPlayer);
+  const chosen = CATEGORIES.filter(
+    (category) => Array.isArray(categories) && categories.includes(category)
+  );
   return {
     playlist: validPlaylist(playlist),
     mode: GAME_MODES.find((known) => known === mode) ?? DEFAULTS.mode,
@@ -93,6 +101,7 @@ function validSettings(stored: unknown): QuizSettings {
       SNIPPET_SECONDS.find((seconds) => seconds === snippetSeconds) ?? DEFAULTS.snippetSeconds,
     shortestSeconds:
       SHORTEST_SECONDS.find((seconds) => seconds === shortestSeconds) ?? DEFAULTS.shortestSeconds,
+    categories: chosen.length === 0 ? DEFAULTS.categories : chosen,
   };
 }
 

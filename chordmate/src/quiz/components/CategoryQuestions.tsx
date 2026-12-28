@@ -447,21 +447,26 @@ export function CoverQuestion({
   }, []);
   const elapsed = () => performance.now() - (shownAt.current ?? performance.now());
   return (
-    // The cover is as large as the screen allows: above the albums, or beside them on a
-    // screen wider than high, where it takes all the height left under the page's head.
-    <div className="flex-1 min-h-0 flex flex-col landscape:flex-row gap-4">
-      <div className="shrink-0 mx-auto w-[min(100%,55dvh)] landscape:w-[min(60%,max(calc(100dvh-16rem),60dvh))]">
-        <CoverCountdown coverUrl={coverUrl} elapsedBeforeMs={0} />
+    // The cover is as large as the room left on the screen allows, measured and not guessed
+    // (hence the container): above the albums, or beside them on a screen wider than high,
+    // where it takes the whole height but for the bar under it.
+    // The grid around it gives the container a height that counts as known: as a flex item
+    // of a page that is only at least as high as the screen, it would measure as zero.
+    <div className="flex-1 grid min-h-[42rem] landscape:min-h-72">
+      <div className="[container-type:size] flex flex-col landscape:flex-row gap-4">
+        <div className="shrink-0 mx-auto landscape:my-auto w-[min(100cqw,calc(100cqh_-_30rem))] landscape:w-[min(60cqw,calc(100cqh_-_5.5rem))]">
+          <CoverCountdown coverUrl={coverUrl} elapsedBeforeMs={0} />
+        </div>
+        <Card title="Which album? The sooner, the more points" className="flex-1">
+          <BigOptions
+            options={albumOptions}
+            chosen={null}
+            struck={[]}
+            singleColumn
+            onChoose={(album) => onAnswer(album, coverPoints(elapsed()))}
+          />
+        </Card>
       </div>
-      <Card title="Which album? The sooner, the more points" className="flex-1">
-        <BigOptions
-          options={albumOptions}
-          chosen={null}
-          struck={[]}
-          singleColumn
-          onChoose={(album) => onAnswer(album, coverPoints(elapsed()))}
-        />
-      </Card>
     </div>
   );
 }

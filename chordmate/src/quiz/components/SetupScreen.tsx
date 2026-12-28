@@ -11,6 +11,7 @@ import {
   SNIPPET_SECONDS,
 } from "../hooks/useQuizSettings";
 import { BONUS_RULES, type BonusRule } from "../lib/buzzer";
+import { CATEGORIES, CATEGORY_INFO, type Category } from "../lib/categories";
 import { playerColors } from "../lib/players";
 import { PlaylistPicker } from "./PlaylistPicker";
 import { Card, INPUT_CLASSES, QuizButton } from "./ui";
@@ -59,8 +60,8 @@ function PlayerNames({
   );
 }
 
-/** A row of buttons of which one is chosen. */
-function Choice<T extends number>({
+/** A number chosen from `choices` (in rising order) with a slider, its value shown beside it. */
+function Slider<T extends number>({
   label,
   choices,
   value,
@@ -69,27 +70,29 @@ function Choice<T extends number>({
 }: {
   label: string;
   choices: readonly T[];
-  value: number;
-  format: (choice: T) => string;
-  onChange: (choice: T) => void;
+  value: T | number;
+  format: (value: number) => string;
+  onChange: (value: T) => void;
 }) {
+  // A stored value that is no longer among the choices shows as the nearest one below it.
+  const index = Math.max(choices.filter((choice) => choice <= value).length - 1, 0);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <label className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="w-full sm:w-40 text-indigo-200">{label}</span>
-      {choices.map((choice) => (
-        <button
-          key={choice}
-          type="button"
-          aria-pressed={choice === value}
-          onClick={() => onChange(choice)}
-          className={`min-w-14 min-h-12 px-3 rounded-xl font-semibold tabular-nums ${
-            choice === value ? "bg-fuchsia-500 text-white" : "bg-indigo-800 hover:bg-indigo-700"
-          }`}
-        >
-          {format(choice)}
-        </button>
-      ))}
-    </div>
+      <input
+        type="range"
+        min={0}
+        max={choices.length - 1}
+        step={1}
+        value={index}
+        aria-valuetext={format(choices[index])}
+        onChange={(event) => onChange(choices[Number(event.target.value)])}
+        className="flex-1 min-w-0 h-10 accent-fuchsia-400"
+      />
+      <output className="w-14 text-right text-lg font-semibold tabular-nums">
+        {format(choices[index])}
+      </output>
+    </label>
   );
 }
 
@@ -107,7 +110,7 @@ const QUESTION_DESCRIPTIONS: Record<QuestionSet, string> = {
   classic:
     "Every song asks for all three. With buzzers: the first to buzz names the song, then everyone guesses artist and year.",
   categories:
-    "A wheel decides each question: song, artist, year, one second of a song, songs to put in order, or an album cover that sharpens. Ten points each.",
+    "A wheel decides each question: song, artist, year, a moment of a song, songs to put in order, or an album cover that sharpens. Ten points each.",
 };
 
 const BONUS_RULE_LABELS: Record<BonusRule, string> = {
@@ -124,7 +127,45 @@ const BONUS_RULE_DESCRIPTIONS: Record<BonusRule, string> = {
     "Guessing last is an advantage, since the earlier guesses can be seen. The leader guesses first, the player with the fewest points last.",
 };
 
-const SONGS_PER_PLAYER = [3, 5, 10, MAX_SONGS_PER_PLAYER] as const;
+/** Which categories are on the wheel: any of them, but at least one. */
+function CategoryChoice({
+  chosen,
+  onChange,
+}: {
+  chosen: readonly Category[];
+  onChange: (chosen: Category[]) => void;
+}) {
+  const toggled = (category: Category) =>
+    CATEGORIES.filter((known) => (known === category) !== chosen.includes(known));
+  return (
+    // A row of its own, its fields sharing the width: six buttons fit beside no label.
+    <div className="flex flex-col gap-2">
+      <span className="text-indigo-200">On the wheel</span>
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        {CATEGORIES.map((category) => {
+          const on = chosen.includes(category);
+          return (
+            <button
+              key={category}
+              type="button"
+              aria-pressed={on}
+              // The last one stays: a wheel needs something on it.
+              disabled={on && chosen.length === 1}
+              onClick={() => onChange(toggled(category))}
+              className={`min-h-12 px-2 rounded-xl font-semibold ${
+                on ? "bg-fuchsia-500 text-white" : "bg-indigo-800 hover:bg-indigo-700"
+              }`}
+            >
+              {CATEGORY_INFO[category].onWheel}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const SONGS_PER_PLAYER = Array.from({ length: MAX_SONGS_PER_PLAYER }, (_, index) => index + 1);
 
 export type DeviceChoice = {
   /** The devices to choose from besides this one; null while loading. */
@@ -258,6 +299,12 @@ export function SetupScreen({
           ))}
         </div>
         <p className="text-sm text-indigo-300">{QUESTION_DESCRIPTIONS[settings.questions]}</p>
+        {withCategories && (
+          <CategoryChoice
+            chosen={settings.categories}
+            onChange={(categories) => onChange({ categories })}
+          />
+        )}
         {settings.mode === "buzzer" && (
           <>
             <label className="flex flex-wrap items-center gap-2">
@@ -283,14 +330,14 @@ export function SetupScreen({
             <p className="text-sm text-indigo-300">{BONUS_RULE_DESCRIPTIONS[settings.bonusRule]}</p>
           </>
         )}
-        <Choice
+        <Slider
           label={withCategories ? "Rounds" : "Songs per player"}
           choices={SONGS_PER_PLAYER}
           value={settings.songsPerPlayer}
           format={String}
           onChange={(songsPerPlayer) => onChange({ songsPerPlayer })}
         />
-        <Choice
+        <Slider
           label={settings.mode === "buzzer" ? "Song plays for" : "Snippet length"}
           choices={SNIPPET_SECONDS}
           value={settings.snippetSeconds}
@@ -298,7 +345,7 @@ export function SetupScreen({
           onChange={(snippetSeconds) => onChange({ snippetSeconds })}
         />
         {withCategories && (
-          <Choice
+          <Slider
             label="“Just a moment” plays"
             choices={SHORTEST_SECONDS}
             value={settings.shortestSeconds}

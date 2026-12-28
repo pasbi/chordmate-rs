@@ -32,6 +32,7 @@ import {
 } from "./lib/game";
 import {
   availableCategories,
+  CATEGORIES,
   type Category,
   type CategoryRound,
   planCategoryGame,
@@ -135,19 +136,21 @@ function prepareCategoryGame(
   const players = namedPlayers(settings.players);
   const snippetLengthMs = settings.snippetSeconds * 1000;
   const shortestMs = settings.shortestSeconds * 1000;
-  return {
-    players,
+  const plan = planCategoryGame(
+    tracks,
+    players.length * settings.songsPerPlayer,
     snippetLengthMs,
     shortestMs,
-    categories: availableCategories(tracks),
-    plan: planCategoryGame(
-      tracks,
-      players.length * settings.songsPerPlayer,
-      snippetLengthMs,
-      shortestMs,
-      random
-    ),
-  };
+    settings.categories,
+    random
+  );
+  const available = availableCategories(tracks, settings.categories);
+  // A round whose category ran out of songs asks for the title instead, which then has to be
+  // on the wheel too, chosen or not.
+  const categories = CATEGORIES.filter(
+    (category) => available.includes(category) || plan.some((round) => round.category === category)
+  );
+  return { players, snippetLengthMs, shortestMs, categories, plan };
 }
 
 function prepareGame(tracks: QuizTrack[], settings: QuizSettings, random: Random): Game {
@@ -411,7 +414,7 @@ export default function QuizApp() {
         {/* A game has the whole screen, for its questions to be as large as can be. */}
         <div
           className={`relative mx-auto flex flex-col gap-4 px-4 py-6 ${
-            playing ? "max-w-[96rem] min-h-dvh" : "max-w-2xl"
+            playing ? "max-w-[96rem] min-h-dvh" : "max-w-4xl"
           }`}
         >
           <header className="flex items-center gap-3">

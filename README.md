@@ -89,7 +89,9 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
   once, falling to 4). Covers are only taken from tracks on an artist's own
   album, not from singles or compilations, and a category the playlist can't
   fill (e.g. ordering songs that are all of the same year) is left off the
-  wheel. No song is asked twice while another would do. A round is a spin
+  wheel. Which categories are on the wheel can be chosen, down to a single
+  one, which is asked every time. No song is asked twice while another
+  would do. A round is a spin
   for each player.
   - In mode "Take turns" the question is one player's; ordering gives points for
     the share of pairs of songs that stand the right way round.

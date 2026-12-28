@@ -13,6 +13,9 @@ const SEGMENT_COLORS = [
 /** Full turns the wheel makes before it comes to rest. */
 const TURNS = 6;
 const SPIN_SECONDS = 4.5;
+/** With a single field there is nothing to wait for: one quick turn. */
+const QUICK_TURNS = 1;
+const QUICK_SPIN_SECONDS = 0.5;
 const RADIUS = 100;
 const RIM_RADIUS = 110;
 const LIGHT_COUNT = 24;
@@ -59,6 +62,8 @@ export function Wheel<T extends string>({
   onSettled: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
+  const quick = segments.length === 1;
+  const spinSeconds = quick ? QUICK_SPIN_SECONDS : SPIN_SECONDS;
   // Where within the target's segment the pointer comes to rest: between -1 and 1.
   const [offCenter] = useState(() => (Math.random() * 2 - 1) * MAX_OFF_CENTER);
   // A timer, not the transition's end, says when the wheel has stopped: a browser that isn't
@@ -70,7 +75,7 @@ export function Wheel<T extends string>({
     const timer = setTimeout(() => {
       setPhase("settled");
       onSettled();
-    }, SPIN_SECONDS * 1000);
+    }, spinSeconds * 1000);
     return () => clearTimeout(timer);
     // onSettled is a new function with every render; the spin starts only once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -80,7 +85,7 @@ export function Wheel<T extends string>({
   const targetIndex = segments.findIndex((segment) => segment.id === target);
   // The target's segment comes to rest at the top, under the pointer.
   const restAt = (targetIndex + 0.5 + offCenter / 2) * angle;
-  const rotation = phase === "idle" ? 0 : 360 * TURNS - restAt;
+  const rotation = phase === "idle" ? 0 : 360 * (quick ? QUICK_TURNS : TURNS) - restAt;
   const settled = phase === "settled";
   return (
     <div className="relative mx-auto w-[min(100%,60dvh)] aspect-square">
@@ -100,7 +105,7 @@ export function Wheel<T extends string>({
           style={{
             transform: `rotate(${rotation}deg)`,
             // Runs a little past its place and falls back, as a wheel against its pegs does.
-            transition: `transform ${SPIN_SECONDS}s cubic-bezier(0.12, 0.75, 0.2, 1.02)`,
+            transition: `transform ${spinSeconds}s cubic-bezier(0.12, 0.75, 0.2, 1.02)`,
           }}
         >
           {segments.map((segment, index) => {
@@ -146,7 +151,8 @@ export function Wheel<T extends string>({
       <svg
         viewBox="0 0 24 30"
         className={`absolute -top-1 left-1/2 -ml-5 w-10 h-12 drop-shadow-lg origin-top ${
-          phase === "spinning" ? "wheel-pointer-ticking" : ""
+          // The ticking is timed for a full spin.
+          phase === "spinning" && !quick ? "wheel-pointer-ticking" : ""
         }`}
       >
         <path d="M2 2h20L12 28z" className="fill-amber-300 stroke-amber-600" strokeWidth="1.5" />

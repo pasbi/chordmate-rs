@@ -111,12 +111,22 @@ export function coverPoints(elapsedMs: number) {
  * either way.
  */
 export function sortPoints(years: readonly number[]) {
-  const pairs = years.flatMap((earlier, i) => years.slice(i + 1).map((later) => [earlier, later]));
-  if (pairs.length === 0) {
+  const pairCount = (years.length * (years.length - 1)) / 2;
+  if (pairCount === 0) {
     return CATEGORY_POINTS;
   }
-  const right = pairs.filter(([earlier, later]) => earlier <= later).length;
-  return Math.round((CATEGORY_POINTS * right) / pairs.length);
+  const right = pairCount - wrongPairs(years).length;
+  return Math.round((CATEGORY_POINTS * right) / pairCount);
+}
+
+/**
+ * The pairs of songs that stand the wrong way round in an order, given their years in that
+ * order: for each, the places of the upper and the lower song, the upper being the newer one.
+ */
+export function wrongPairs(years: readonly number[]): { upper: number; lower: number }[] {
+  return years.flatMap((year, upper) =>
+    years.flatMap((later, lower) => (lower > upper && year > later ? [{ upper, lower }] : []))
+  );
 }
 
 /** The list with the element at `from` moved to `to`, the others keeping their order. */
@@ -146,10 +156,15 @@ function distinctCount(values: readonly (string | number)[]) {
 }
 
 /**
- * The categories a playlist's songs allow. Sorting needs songs of different years, covers need
- * songs from several real albums, and an artist can't be asked among songs of only one.
+ * The categories on the wheel: those of the `wanted` ones that the playlist can fill, in the
+ * usual order. Sorting needs songs of different years, covers need songs from several real
+ * albums, and an artist can't be asked among songs of only one. If the playlist can fill none
+ * of the wanted ones, the song's title is asked, which always works.
  */
-export function availableCategories(tracks: readonly QuizTrack[]): Category[] {
+export function availableCategories(
+  tracks: readonly QuizTrack[],
+  wanted: readonly Category[]
+): Category[] {
   const years = tracks.flatMap((track) => track.albumYear ?? []);
   const albums = tracks.filter(hasCover).map(albumLabel);
   const allowed: Record<Category, boolean> = {
@@ -160,7 +175,8 @@ export function availableCategories(tracks: readonly QuizTrack[]): Category[] {
     sort: distinctCount(years) >= SORT_SIZE,
     cover: distinctCount(albums) >= OPTION_COUNT,
   };
-  return CATEGORIES.filter((category) => allowed[category]);
+  const available = CATEGORIES.filter((category) => allowed[category] && wanted.includes(category));
+  return available.length === 0 ? ["title"] : available;
 }
 
 /**
@@ -209,9 +225,10 @@ export function planCategoryGame(
   roundCount: number,
   snippetLengthMs: number,
   shortestMs: number,
+  wanted: readonly Category[],
   random: Random
 ): CategoryRound[] {
-  const categories = availableCategories(tracks);
+  const categories = availableCategories(tracks, wanted);
   const songs = dealer(tracks, random);
   const roundOf = (track: QuizTrack, lengthMs: number) =>
     buildRound(track, tracks, track.albumYear, lengthMs, random);

@@ -542,7 +542,10 @@ function RaceRound({
         >
           {category === "sort" ? (
             <Card title="In the order they came out">
-              <OrderResult rounds={[...shown].sort((a, b) => a.year! - b.year!)} />
+              <OrderResult
+                rounds={[...shown].sort((a, b) => a.year! - b.year!)}
+                explained={false}
+              />
             </Card>
           ) : (
             <LateYearSolutionCard round={shown[0]} settleYear={settleYear} />
