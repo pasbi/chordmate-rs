@@ -1,0 +1,328 @@
+/**
+ * The "categories" question set: each round asks one thing about one song (or a few), chosen
+ * by a wheel. Every category gives at most CATEGORY_POINTS, so that the wheel decides what is
+ * asked, not how much can be won.
+ */
+import {
+  artistLabel,
+  buildRound,
+  choiceOptions,
+  isAsked,
+  OPTION_COUNT,
+  type QuizTrack,
+  type Random,
+  type Round,
+  shuffled,
+} from "./game";
+
+export const CATEGORIES = ["title", "artist", "year", "shortest", "sort", "cover"] as const;
+/**
+ * - `title`, `artist`, `year`: a snippet plays, and that one thing is asked.
+ * - `shortest`: the title from one second of the song; more can be heard for fewer points.
+ * - `sort`: a few songs, named by artist and title, are put in the order they came out.
+ * - `cover`: the album from its cover, which starts blurred and sharpens.
+ */
+export type Category = (typeof CATEGORIES)[number];
+
+export const CATEGORY_POINTS = 10;
+
+/**
+ * How a category is called and explained: on the wheel, as a heading, to the one player of a
+ * turn (`description`) and to all players at their buzzers (`buzzerDescription`).
+ */
+export const CATEGORY_INFO: Record<
+  Category,
+  { name: string; onWheel: string; description: string; buzzerDescription: string }
+> = {
+  title: {
+    name: "Name the song",
+    onWheel: "Song",
+    description: "A snippet plays. Which song is it?",
+    buzzerDescription: "The song plays. The first to buzz names it; the earlier, the more points.",
+  },
+  artist: {
+    name: "Name the artist",
+    onWheel: "Artist",
+    description: "A snippet plays. Who is it by?",
+    buzzerDescription:
+      "The song plays. The first to buzz names the artist; the earlier, the more points.",
+  },
+  year: {
+    name: "Name the year",
+    onWheel: "Year",
+    description:
+      "A snippet plays. From which year is the song? One year off still gives most of the points.",
+    buzzerDescription:
+      "No buzzers: the song plays, everyone guesses its year, and the nearest wins.",
+  },
+  shortest: {
+    name: "One second",
+    onWheel: "1 second",
+    description: "You hear one second of a song. Name it, or hear more of it for fewer points.",
+    buzzerDescription:
+      "You hear one second of a song. Buzz to name it, or let more of it play for fewer points.",
+  },
+  sort: {
+    name: "Put in order",
+    onWheel: "Order",
+    description: "Four songs, no music. Put them in the order they came out.",
+    buzzerDescription:
+      "Four songs, no music. Buzz once you know the order they came out in, then put them in it. Only a fully right order counts.",
+  },
+  cover: {
+    name: "Name the album",
+    onWheel: "Cover",
+    description:
+      "An album cover gets sharper and sharper. The sooner you name the album, the more points.",
+    buzzerDescription:
+      "An album cover gets sharper and sharper. The first to buzz names the album; the sooner, the more points.",
+  },
+};
+
+/** How much of the song is heard at each step of `shortest`, and what the title is then worth. */
+export const SHORTEST_STEPS = [
+  { lengthMs: 1000, points: 10 },
+  { lengthMs: 3000, points: 7 },
+  { lengthMs: 10000, points: 4 },
+] as const;
+
+/** How many songs are put in order in `sort`. */
+export const SORT_SIZE = 4;
+
+/** How long a cover takes to become sharp, and what the album is worth from then on. */
+export const COVER_REVEAL_MS = 20000;
+const MIN_COVER_POINTS = 4;
+
+/** The points for the right album `elapsedMs` after its cover began to sharpen. */
+export function coverPoints(elapsedMs: number) {
+  const revealed = Math.min(Math.max(elapsedMs / COVER_REVEAL_MS, 0), 1);
+  return Math.round(CATEGORY_POINTS - (CATEGORY_POINTS - MIN_COVER_POINTS) * revealed);
+}
+
+/**
+ * The points for an order of songs, given their years in that order (oldest meant first): the
+ * share of pairs of songs that stand the right way round. Songs of the same year are right
+ * either way.
+ */
+export function sortPoints(years: readonly number[]) {
+  const pairs = years.flatMap((earlier, i) => years.slice(i + 1).map((later) => [earlier, later]));
+  if (pairs.length === 0) {
+    return CATEGORY_POINTS;
+  }
+  const right = pairs.filter(([earlier, later]) => earlier <= later).length;
+  return Math.round((CATEGORY_POINTS * right) / pairs.length);
+}
+
+/** The list with the element at `from` moved to `to`, the others keeping their order. */
+export function moved<T>(list: readonly T[], from: number, to: number): T[] {
+  const rest = list.filter((_, index) => index !== from);
+  return [...rest.slice(0, to), list[from], ...rest.slice(to)];
+}
+
+/** An album as an answer to choose: its name and whose it is. */
+export function albumLabel(track: QuizTrack) {
+  return `${track.album} · ${artistLabel(track)}`;
+}
+
+function hasCover(track: QuizTrack) {
+  return track.onProperAlbum && track.coverUrl !== null && track.album !== "";
+}
+
+/** One round of a game with categories, with everything asked in it. */
+export type CategoryRound =
+  | { category: "title" | "artist" | "year" | "shortest"; round: Round }
+  | { category: "cover"; round: Round; albumOptions: string[] }
+  /** The songs in the order they are first shown, which is random. */
+  | { category: "sort"; rounds: Round[] };
+
+function distinctCount(values: readonly (string | number)[]) {
+  return new Set(values).size;
+}
+
+/**
+ * The categories a playlist's songs allow. Sorting needs songs of different years, covers need
+ * songs from several real albums, and an artist can't be asked among songs of only one.
+ */
+export function availableCategories(tracks: readonly QuizTrack[]): Category[] {
+  const years = tracks.flatMap((track) => track.albumYear ?? []);
+  const albums = tracks.filter(hasCover).map(albumLabel);
+  const allowed: Record<Category, boolean> = {
+    title: true,
+    shortest: true,
+    artist: distinctCount(tracks.map(artistLabel)) >= 2,
+    year: years.length > 0,
+    sort: distinctCount(years) >= SORT_SIZE,
+    cover: distinctCount(albums) >= OPTION_COUNT,
+  };
+  return CATEGORIES.filter((category) => allowed[category]);
+}
+
+/**
+ * Deals a playlist's songs out to the rounds in random order, so that none comes up twice
+ * while another would do: of the songs that suit a round, it deals one not yet asked in the
+ * round's category, and of those the one that came up least often in the game so far.
+ */
+function dealer(tracks: readonly QuizTrack[], random: Random) {
+  const order = shuffled(tracks, random);
+  const uses = new Map<string, number>();
+  const asked = new Map<Category, Set<string>>();
+  /** How little a song is wanted for a category: the lower, the sooner it is dealt. */
+  const reluctance = (category: Category, track: QuizTrack) =>
+    (asked.get(category)?.has(track.uri) ? order.length : 0) + (uses.get(track.uri) ?? 0);
+  return {
+    /** The next song for `category` that `suits`, not yet dealt; null if no song suits. */
+    pick: (category: Category, suits: (track: QuizTrack) => boolean) => {
+      const candidates = order.filter(suits);
+      if (candidates.length === 0) {
+        return null;
+      }
+      // The first of the least reluctant, so that equal ones come in the shuffled order.
+      return candidates.reduce((best, track) =>
+        reluctance(category, track) < reluctance(category, best) ? track : best
+      );
+    },
+    /** Notes that the songs are asked in a round of `category`. */
+    deal: (category: Category, dealt: readonly QuizTrack[]) => {
+      const inCategory = asked.get(category) ?? new Set<string>();
+      asked.set(category, inCategory);
+      for (const track of dealt) {
+        inCategory.add(track.uri);
+        uses.set(track.uri, (uses.get(track.uri) ?? 0) + 1);
+      }
+    },
+  };
+}
+
+/**
+ * The rounds of a game: a category for each, never the same twice in a row, and its songs.
+ * Where no songs suit the category drawn, the round asks for the title instead.
+ * The songs' years are the albums' for now (see QuizApp's settleYear).
+ */
+export function planCategoryGame(
+  tracks: readonly QuizTrack[],
+  roundCount: number,
+  snippetLengthMs: number,
+  random: Random
+): CategoryRound[] {
+  const categories = availableCategories(tracks);
+  const songs = dealer(tracks, random);
+  const roundOf = (track: QuizTrack, lengthMs: number) =>
+    buildRound(track, tracks, track.albumYear, lengthMs, random);
+  const any = () => true;
+  /** The next song for a round of `category`, noted as asked there. */
+  const draw = (category: Category, suits: (track: QuizTrack) => boolean) => {
+    const track = songs.pick(category, suits);
+    if (track !== null) {
+      songs.deal(category, [track]);
+    }
+    return track;
+  };
+  const titleRound = (): CategoryRound => ({
+    category: "title",
+    round: roundOf(draw("title", any)!, snippetLengthMs),
+  });
+
+  const plan = (category: Category): CategoryRound => {
+    switch (category) {
+      case "title":
+        return titleRound();
+      case "shortest": {
+        const longest = SHORTEST_STEPS[SHORTEST_STEPS.length - 1].lengthMs;
+        return { category, round: roundOf(draw(category, any)!, longest) };
+      }
+      case "artist": {
+        const round = roundOf(draw(category, any)!, snippetLengthMs);
+        return isAsked(round.artistOptions) ? { category, round } : { category: "title", round };
+      }
+      case "year": {
+        const track = draw(category, (candidate) => candidate.albumYear !== null);
+        return track === null ? titleRound() : { category, round: roundOf(track, snippetLengthMs) };
+      }
+      case "cover": {
+        const track = draw(category, hasCover);
+        if (track === null) {
+          return titleRound();
+        }
+        const others = tracks.filter(hasCover).map(albumLabel);
+        return {
+          category,
+          round: roundOf(track, snippetLengthMs),
+          albumOptions: choiceOptions(albumLabel(track), others, random),
+        };
+      }
+      case "sort": {
+        const chosen: QuizTrack[] = [];
+        while (chosen.length < SORT_SIZE) {
+          const years = chosen.map((track) => track.albumYear);
+          const track = songs.pick(
+            category,
+            (candidate) => candidate.albumYear !== null && !years.includes(candidate.albumYear)
+          );
+          if (track === null) {
+            return titleRound();
+          }
+          chosen.push(track);
+        }
+        songs.deal(category, chosen);
+        return { category, rounds: chosen.map((track) => roundOf(track, snippetLengthMs)) };
+      }
+    }
+  };
+
+  const rounds: CategoryRound[] = [];
+  for (let i = 0; i < roundCount; i++) {
+    const previous = rounds.at(-1)?.category;
+    const others = categories.filter((category) => category !== previous);
+    const choices = others.length === 0 ? categories : others;
+    rounds.push(plan(choices[Math.floor(random() * choices.length)]));
+  }
+  return rounds;
+}
+
+/** The songs of a round. */
+export function roundsOf(planned: CategoryRound): Round[] {
+  return planned.category === "sort" ? planned.rounds : [planned.round];
+}
+
+/** Whether a round is scored by when its songs came out. */
+export function needsYears(planned: CategoryRound) {
+  return planned.category === "year" || planned.category === "sort";
+}
+
+/**
+ * The songs of a game in the order their years are to be looked up: first those of the rounds
+ * scored by years, in the order they come up, then the others, whose years are only shown.
+ */
+export function plannedTracks(plan: readonly CategoryRound[]): QuizTrack[] {
+  const tracksOf = (rounds: readonly CategoryRound[]) =>
+    rounds.flatMap(roundsOf).map((round) => round.track);
+  return [
+    ...tracksOf(plan.filter(needsYears)),
+    ...tracksOf(plan.filter((planned) => !needsYears(planned))),
+  ];
+}
+
+/**
+ * The plan with a round at `index` that can be played now. A round scored by years whose
+ * songs' years aren't looked up yet (`yearKnown`) changes places with the next later round
+ * that is ready, if possible one of another category than the round before. The game's rounds
+ * stay the same; only their order gives way to how fast the years come in.
+ */
+export function withPlayableRound(
+  plan: readonly CategoryRound[],
+  index: number,
+  yearKnown: (round: Round) => boolean
+): CategoryRound[] {
+  const ready = (planned: CategoryRound) =>
+    !needsYears(planned) || roundsOf(planned).every(yearKnown);
+  if (index >= plan.length || ready(plan[index])) {
+    return [...plan];
+  }
+  const later = plan.map((_, i) => i).filter((i) => i > index && ready(plan[i]));
+  const before = plan[index - 1]?.category;
+  const swap = later.find((i) => plan[i].category !== before) ?? later[0];
+  if (swap === undefined) {
+    return [...plan];
+  }
+  return plan.map((planned, i) => (i === index ? plan[swap] : i === swap ? plan[index] : planned));
+}

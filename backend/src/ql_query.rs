@@ -1,5 +1,6 @@
 use crate::bookmark::Bookmark;
 use crate::database_connection::DatabaseConnection;
+use crate::release_year::{RecordingQuery, ReleaseYear, ReleaseYears};
 use crate::section_anchor::SectionAnchor;
 use crate::song::Song;
 use crate::spotify::SpotifyClient;
@@ -12,6 +13,7 @@ use tokio_postgres::Row;
 pub struct QLQuery {
     pub database_connection: DatabaseConnection,
     pub spotify_client: Arc<SpotifyClient>,
+    pub release_years: ReleaseYears,
 }
 
 #[graphql_object]
@@ -76,6 +78,15 @@ impl QLQuery {
             .iter()
             .map(SectionAnchor::from_row)
             .collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// The years the given tracks' recordings first came out, for the song quiz. Tracks not
+    /// asked for before are looked up at MusicBrainz, which takes a second or two per track.
+    async fn release_years(
+        &self,
+        recordings: Vec<RecordingQuery>,
+    ) -> FieldResult<Vec<ReleaseYear>> {
+        self.release_years.of(recordings).await
     }
 
     async fn search_spotify_tracks(&self, query: String) -> FieldResult<Vec<SpotifyTrack>> {

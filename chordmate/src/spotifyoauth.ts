@@ -21,7 +21,8 @@ export default async function startSpotifyOauthFlow(currentPath: string) {
   const spotifyApi = await fetch("/spotify").then((res) => res.json());
 
   const scope = encodeURIComponent(
-    "streaming user-read-private user-read-email user-modify-playback-state user-read-playback-state"
+    // The playlist scopes let the song quiz list the user's private playlists too.
+    "streaming user-read-private user-read-email user-modify-playback-state user-read-playback-state playlist-read-private playlist-read-collaborative"
   );
 
   const state = encodeURIComponent(currentPath);

@@ -123,6 +123,12 @@ async function request(
   return response;
 }
 
+/** Reads from the Spotify Web API what isn't about playback, e.g. a playlist for the song quiz. */
+export async function spotifyGet<T>(accessToken: string, path: string): Promise<T> {
+  const response = await request(accessToken, "GET", path, null);
+  return response.json();
+}
+
 function deviceQuery(deviceId: string) {
   return `device_id=${encodeURIComponent(deviceId)}`;
 }

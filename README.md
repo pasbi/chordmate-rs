@@ -61,6 +61,73 @@ browser, and a BPM with a metronome.
 
 Planned features are described in [BACKLOG.md](BACKLOG.md).
 
+## Song Quiz
+
+A guessing game for one tablet passed around, at `/quiz` (e.g.
+`https://<domain>/quiz`). It is a second page of the same build and shares the
+Spotify login, but shows nothing of ChordMate and has its own name and icon.
+
+- Choose a playlist: search Spotify, pick one from your library ("Your
+  playlists"), or paste a playlist's link into the search. Other users' public
+  playlists work; playlists made by Spotify itself can't be read by apps and
+  don't appear. Your private playlists are listed once the Spotify login has
+  been done with this version or a later one.
+- Songs play from a random position between 20 % and 60 % of their length, for
+  5 to 30 seconds, as chosen. Asked are the title and the artist (four choices
+  each, the wrong ones taken from the same playlist) and the year. With the
+  solution, the song plays from its beginning.
+- Mode "Take turns": one song per player in turn, who answers all three; ▶ plays
+  the snippet again. Title and artist give 10 points each; the year 10 if
+  exact, 8 if one year off, 5 if two, 3 if three to five.
+- With "Questions" set to "Categories", each round asks one thing only,
+  decided by a wheel a player spins, for at most 10 points: the song, the
+  artist or the year from a snippet; the song from one second of it (10
+  points; hearing 3 seconds leaves 7, hearing 10 leaves 4); four songs, named
+  but not played, to drag into the order they came out; or the album from its
+  cover, which starts blurred and sharpens over 20 seconds (10 points at
+  once, falling to 4). Covers are only taken from tracks on an artist's own
+  album, not from singles or compilations, and a category the playlist can't
+  fill (e.g. ordering songs that are all of the same year) is left off the
+  wheel. No song is asked twice while another would do.
+  - In mode "Take turns" the round is one player's; ordering gives points for
+    the share of pairs of songs that stand the right way round.
+  - In mode "Buzzer" everyone races: the first to buzz answers, a wrong answer
+    costs 5 points and puts the player out for the round, and "Nobody knows"
+    skips it. Ordering is buzzed once a player knows the order, which they
+    then have 30 seconds to arrange; only a fully right order counts. The
+    year has no buzz: everyone guesses in turn, and the nearest guess wins.
+- Mode "Buzzer" (two players or more): everyone has a buzzer at the tablet's
+  edge. The first to buzz stops the song and has 7 seconds to pick the title:
+  10 points right at the start of the song, falling to 5 at its end. A wrong
+  answer costs 5 points and the player is out for this song, the wrong title is
+  struck, and the song goes on for the others. Then every player in turn
+  guesses the artist (5 points) and the year (5 if exact, 4 if one year off, 2
+  if two, 1 if three to five), whether or not the title was named. Guessing
+  last is an advantage, as the earlier guesses can be seen; the start page
+  sets who gets it: everyone in turn (who starts moves on by one with each
+  song), whoever named the song, or whoever has the fewest points.
+- Every game follows from a seed, shown on the start page and with the
+  result: the same seed with the same playlist and settings gives
+  the same game again. It is new for every game; type one, or open
+  `/quiz?seed=<seed>`, to choose it. While a game runs, its seed is in the
+  page's address. One thing can differ: a round that is scored by release
+  years (year, order) waits until its songs' years are looked up, and
+  changes places with a later round if they aren't in yet. The years of
+  those rounds are looked up first.
+- Each player has a color: for their buzzer, for their name when it is their
+  turn alone, and for the polka dots on the page's background meanwhile.
+- The year is when the song first came out, looked up at
+  [MusicBrainz](https://musicbrainz.org) and kept in the database; Spotify only
+  knows the date of the release a track is on, which for a remaster or a
+  best-of album is years later. It is looked up by the track's ISRC code and
+  by title and artist, and the earliest year found counts. The lookups run
+  during the game, a few songs ahead; MusicBrainz is often busy and a song can
+  take several seconds. Where it knows nothing, or doesn't answer in time, the
+  album's year is used.
+- Music plays in the browser or on another Spotify device, chosen on the start
+  page. The Spotify app on that device shows the song's title, so keep it out
+  of sight.
+
 ## Architecture
 
 | Directory    | What                                                                         |
@@ -72,7 +139,7 @@ Planned features are described in [BACKLOG.md](BACKLOG.md).
 The backend serves:
 
 - `/graphql` – GraphQL endpoint (queries: `songs`, `song`, `bookmarks`,
-  `searchSpotifyTracks`; mutations: `addSong`, `deleteSong`, `updateSongContent`,
+  `searchSpotifyTracks`, `releaseYears`; mutations: `addSong`, `deleteSong`, `updateSongContent`,
   `updateSongTrack`, `updateSongMeta`, `addBookmark`, `updateBookmark`,
   `deleteBookmark`)
 - `/graphiql`, `/playground` – interactive GraphQL explorers
@@ -104,6 +171,10 @@ SPOTIFY_CLIENT_ID=...
 SPOTIFY_CLIENT_SECRET=...
 SPOTIFY_REDIRECT_URI=http://127.0.0.1:3000/callback
 ```
+
+Optionally, `MUSICBRAINZ_USER_AGENT` names the program and a way to reach you
+in the song quiz's requests to MusicBrainz, as its rules ask for, e.g.
+`MyQuiz/1.0 ( me@example.org )`. Without it, a generic name is sent.
 
 ### Spotify login
 

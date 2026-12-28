@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* The page never zooms, as in ChordMate (main.css): quick taps on the year buttons would. */
+* {
+  touch-action: pan-x pan-y;
+}
+
+button {
+  user-select: none;
+}
+
+/* The bar that fills while a snippet plays; its duration is set inline. */
+@keyframes snippet-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+/* A cover that starts out blurred beyond recognition and sharpens; its duration is set inline. */
+@keyframes cover-reveal {
+  from {
+    /* A share of the cover's width (its box is a container), so that a large cover starts
+       out as unrecognizable as a small one. */
+    filter: blur(14cqw);
+  }
+  to {
+    filter: blur(0);
+  }
+}
+
+/* The bar under such a cover, which runs down as the cover sharpens. */
+@keyframes cover-countdown {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0;
+  }
+}
+
+/* The wheel of fortune (components/Wheel.tsx). The lights on its rim stay still: only the
+   wheel and its pointer move, so that the eye can follow where it stops. */
+.wheel-light {
+  fill: var(--color-amber-200);
+}
+
+/* The pointer is flicked aside by the pegs, fast at first and slower as the wheel does. */
+.wheel-pointer-ticking {
+  animation: wheel-pointer-tick 4.5s cubic-bezier(0.12, 0.75, 0.2, 1) forwards;
+}
+
+@keyframes wheel-pointer-tick {
+  0%,
+  4%,
+  8%,
+  12%,
+  16%,
+  20%,
+  25%,
+  30%,
+  36%,
+  43%,
+  51%,
+  60%,
+  71%,
+  84%,
+  100% {
+    transform: rotate(0deg);
+  }
+  2%,
+  6%,
+  10%,
+  14%,
+  18%,
+  22.5%,
+  27.5%,
+  33%,
+  39.5%,
+  47%,
+  55.5%,
+  65.5%,
+  77.5%,
+  92% {
+    transform: rotate(-14deg);
+  }
+}
+
+/* The hub's button pulses until the wheel is spun. */
+.wheel-spin-invite {
+  animation: wheel-spin-invite 1.4s ease-in-out infinite;
+}
+
+@keyframes wheel-spin-invite {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-pointer-ticking,
+  .wheel-spin-invite {
+    animation: none;
+  }
+}

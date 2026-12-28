@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <title>Song Quiz</title>
+    <link rel="icon" href="/quiz.svg" type="image/svg+xml" />
+    <!-- Paints the background before the scripts and styles load, avoiding a white flash. -->
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#1e1a4d" />
+    <style>
+      html {
+        background-color: oklch(25.7% 0.09 281.288); /* Tailwind's indigo-950, as in QuizApp.tsx */
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/quiz/main.tsx"></script>
+  </body>
+</html>

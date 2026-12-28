@@ -8,6 +8,7 @@ use chordmate::arguments::ChordmateArgs;
 use chordmate::database_connection::DatabaseConnection;
 use chordmate::ql_mutation::QLMutation;
 use chordmate::ql_query::QLQuery;
+use chordmate::release_year::ReleaseYears;
 use chordmate::spotify::{SpotifyClient, TokenError};
 use clap::Parser;
 use deadpool_postgres::Pool;
@@ -142,6 +143,9 @@ async fn serve(database_connection_pool: Pool, port: u16) {
                     connection_pool: database_connection_pool.clone(),
                 },
                 spotify_client: spotify_client.clone(),
+                release_years: ReleaseYears::new(DatabaseConnection {
+                    connection_pool: database_connection_pool.clone(),
+                }),
             },
             QLMutation {
                 database_connection: DatabaseConnection {
