@@ -14,8 +14,8 @@ const SEARCH_DELAY_MS = 400;
 
 function PlaylistDetails({ playlist }: { playlist: PlaylistSummary }) {
   const details = [
-    playlist.owner === "" ? null : `by ${playlist.owner}`,
-    playlist.songCount === null ? null : `${playlist.songCount} songs`,
+    playlist.owner === "" ? null : `von ${playlist.owner}`,
+    playlist.songCount === null ? null : `${playlist.songCount} Songs`,
   ].filter((detail) => detail !== null);
   return (
     <>
@@ -135,16 +135,16 @@ function PlaylistSearch({
     <>
       <input
         type="search"
-        aria-label="Search for a playlist, or paste its link"
-        placeholder="80s hits, or a playlist's link"
+        aria-label="Playlist suchen oder ihren Link einfügen"
+        placeholder="80er-Hits oder der Link einer Playlist"
         value={text}
         onChange={(event) => setText(event.target.value)}
         className={INPUT_CLASSES}
       />
-      {query !== "" && current === null && <Note>Searching…</Note>}
+      {query !== "" && current === null && <Note>Suche…</Note>}
       {current !== null && current.error !== null && <Note>{current.error}</Note>}
       {current !== null && current.error === null && current.playlists.length === 0 && (
-        <Note>Nothing found.</Note>
+        <Note>Nichts gefunden.</Note>
       )}
       {current !== null && <PlaylistList playlists={current.playlists} onChoose={onChoose} />}
       {current !== null && current.nextOffset !== null && (
@@ -153,7 +153,7 @@ function PlaylistSearch({
           disabled={loadingMore}
           onClick={() => void loadMore(current, current.nextOffset!)}
         >
-          {loadingMore ? "Loading…" : "More"}
+          {loadingMore ? "Lädt…" : "Mehr"}
         </QuizButton>
       )}
     </>
@@ -192,17 +192,17 @@ function OwnPlaylists({
     return <Note>{error}</Note>;
   }
   if (playlists === null) {
-    return <Note>Loading…</Note>;
+    return <Note>Lädt…</Note>;
   }
   if (playlists.length === 0) {
-    return <Note>Your Spotify library has no playlists.</Note>;
+    return <Note>Deine Spotify-Bibliothek enthält keine Playlists.</Note>;
   }
   return <PlaylistList playlists={playlists} onChoose={onChoose} />;
 }
 
 const SOURCES = [
-  { id: "search", label: "Search" },
-  { id: "library", label: "Your playlists" },
+  { id: "search", label: "Suche" },
+  { id: "library", label: "Deine Playlists" },
 ] as const;
 type Source = (typeof SOURCES)[number]["id"];
 
@@ -228,13 +228,13 @@ export function PlaylistPicker({
       <div className="flex items-center gap-3">
         <PlaylistDetails playlist={chosen} />
         <QuizButton variant="quiet" onClick={() => setChanging(true)}>
-          Change
+          Ändern
         </QuizButton>
       </div>
     );
   }
   if (accessToken === null) {
-    return <Note>Waiting for Spotify…</Note>;
+    return <Note>Warte auf Spotify…</Note>;
   }
   const choose = (playlist: PlaylistSummary) => {
     onChoose(playlist);
@@ -258,7 +258,7 @@ export function PlaylistPicker({
         ))}
         {chosen !== null && (
           <QuizButton variant="quiet" className="ml-auto" onClick={() => setChanging(false)}>
-            Keep “{chosen.name}”
+            „{chosen.name}“ behalten
           </QuizButton>
         )}
       </div>
@@ -267,7 +267,10 @@ export function PlaylistPicker({
       ) : (
         <OwnPlaylists accessToken={accessToken} onChoose={choose} />
       )}
-      <Note>Playlists made by Spotify itself can't be used; they don't appear here.</Note>
+      <Note>
+        Playlists, die Spotify selbst erstellt hat, lassen sich nicht verwenden; sie erscheinen hier
+        nicht.
+      </Note>
     </>
   );
 }

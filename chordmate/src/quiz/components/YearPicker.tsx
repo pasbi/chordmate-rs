@@ -39,7 +39,7 @@ export function YearPicker({
       </div>
       <input
         type="range"
-        aria-label="Year"
+        aria-label="Jahr"
         min={EARLIEST_YEAR}
         max={latest}
         value={shown}

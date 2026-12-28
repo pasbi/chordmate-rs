@@ -16,6 +16,12 @@ button {
   user-select: none;
 }
 
+/* A finger on a buzzer never scrolls or pans, so the browser never takes the touch away. Here
+   and not as a Tailwind class, which the rule above would override. */
+.buzzer {
+  touch-action: none;
+}
+
 /* The bar that fills while a snippet plays; its duration is set inline. */
 @keyframes snippet-progress {
   from {

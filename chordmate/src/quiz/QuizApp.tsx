@@ -107,7 +107,7 @@ function standingsOf(game: Game): Standing[] {
 }
 
 function namedPlayers(players: string[]) {
-  return players.map((name, index) => (name.trim() === "" ? `Player ${index + 1}` : name.trim()));
+  return players.map((name, index) => (name.trim() === "" ? `Spieler ${index + 1}` : name.trim()));
 }
 
 function playsCategories(settings: QuizSettings) {
@@ -117,12 +117,12 @@ function playsCategories(settings: QuizSettings) {
 /** The chosen playlist's songs, if they are enough for a game. */
 async function fetchSongs(accessToken: string, settings: QuizSettings) {
   if (settings.playlist === null) {
-    throw new Error("Choose a playlist first.");
+    throw new Error("Wähle zuerst eine Playlist.");
   }
   const playlist = await fetchPlaylist(accessToken, settings.playlist.id, localStorage);
   if (playlist.tracks.length < MIN_PLAYLIST_SONGS) {
     throw new Error(
-      `“${playlist.name}” has too few songs that can be played (${playlist.tracks.length}).`
+      `„${playlist.name}“ hat zu wenige abspielbare Songs (${playlist.tracks.length}).`
     );
   }
   return playlist.tracks;
@@ -170,7 +170,7 @@ function prepareGame(tracks: QuizTrack[], settings: QuizSettings, random: Random
 
 function describePreparationFailure(err: unknown) {
   if (err instanceof SpotifyApiError && err.status === 404) {
-    return "Spotify doesn't know this playlist, or doesn't hand it out (private, or made by Spotify itself).";
+    return "Spotify kennt diese Playlist nicht oder gibt sie nicht heraus (privat oder von Spotify selbst erstellt).";
   }
   return describeSpotifyFailure(err);
 }
@@ -178,9 +178,9 @@ function describePreparationFailure(err: unknown) {
 function tokenProblem(status: AccessTokenStatus) {
   switch (status) {
     case "waitingForLogin":
-      return "Nobody is logged in to Spotify yet. Open the quiz once where it is served over HTTPS, or on the computer running it.";
+      return "Noch ist niemand bei Spotify angemeldet. Öffne das Quiz einmal dort, wo es über HTTPS läuft, oder auf dem Computer, auf dem es läuft.";
     case "serverUnreachable":
-      return "The server can't be reached. Trying again…";
+      return "Der Server ist nicht erreichbar. Neuer Versuch…";
     default:
       return null;
   }
@@ -382,11 +382,11 @@ export default function QuizApp() {
   const tooFewPlayers = settings.mode === "buzzer" && settings.players.length < MIN_BUZZER_PLAYERS;
   const setupProblem =
     problem ??
-    (tooFewPlayers ? "The buzzer mode needs at least two players." : null) ??
+    (tooFewPlayers ? "Der Buzzer-Modus braucht mindestens zwei Spieler." : null) ??
     tokenProblem(accessTokenStatus) ??
     device.problem ??
     playerError ??
-    (playback === null && accessToken !== null ? "Connecting to Spotify…" : null);
+    (playback === null && accessToken !== null ? "Verbinde mit Spotify…" : null);
 
   const inGame = stage.kind === "guess" || stage.kind === "reveal";
   const playing = inGame || stage.kind === "buzzer" || stage.kind === "categories";
@@ -409,30 +409,34 @@ export default function QuizApp() {
 
   return (
     <TurnContext value={setReportedTurn}>
-      <div className="relative min-h-full bg-indigo-950 text-indigo-50">
+      {/* The page itself never scrolls: this box is as large as what the browser shows and
+          scrolls within itself, and only if what it holds is taller. A page that scrolls makes a
+          phone's browser slide its address bar in and out, which shifts the game under the
+          fingers and turns taps into scrolling. */}
+      <div className="fixed inset-0 overflow-y-auto overscroll-none bg-indigo-950 text-indigo-50">
         <TurnDots color={playerColors(dottedTurn).dots} shown={turn !== null} />
         {/* A game has the whole screen, for its questions to be as large as can be. */}
         <div
           className={`relative mx-auto flex flex-col gap-4 px-4 py-6 ${
-            playing ? "max-w-[96rem] min-h-dvh" : "max-w-4xl"
+            playing ? "max-w-[96rem] min-h-full" : "max-w-4xl"
           }`}
         >
           <header className="flex items-center gap-3">
             <h1 className="flex-1 text-2xl font-extrabold tracking-tight">
-              <span className="text-fuchsia-400">♪</span> Song Quiz
+              <span className="text-fuchsia-400">♪</span> Song-Quiz
             </h1>
             {inGame && (
               <>
                 <span className="text-indigo-200 tabular-nums">
-                  Song {roundNumber} of {stage.game.rounds.length}
+                  Song {roundNumber} von {stage.game.rounds.length}
                 </span>
-                <QuizButton variant="quiet" aria-label="End the game" onClick={endGame}>
+                <QuizButton variant="quiet" aria-label="Spiel beenden" onClick={endGame}>
                   ✕
                 </QuizButton>
               </>
             )}
             {(stage.kind === "buzzer" || stage.kind === "categories") && (
-              <QuizButton variant="quiet" aria-label="End the game" onClick={endGame}>
+              <QuizButton variant="quiet" aria-label="Spiel beenden" onClick={endGame}>
                 ✕
               </QuizButton>
             )}
@@ -454,7 +458,7 @@ export default function QuizApp() {
                       listed.id !== device.ownApp?.id
                   ) ?? null,
                 targetName: device.targetName,
-                thisDeviceDetail: device.browserCanPlay ? "this browser" : "its Spotify app",
+                thisDeviceDetail: device.browserCanPlay ? "dieser Browser" : "seine Spotify-App",
                 onSelect: device.setTargetName,
                 onRefresh: () => void device.refreshDevices(),
               }}
@@ -471,7 +475,7 @@ export default function QuizApp() {
               players={stage.game.players}
               player={playerOfRound(stage.game, roundNumber - 1)}
             >
-              {stage.kind === "guess" ? "your turn" : ""}
+              {stage.kind === "guess" ? "du bist dran" : ""}
             </TurnBanner>
           )}
 
@@ -501,8 +505,8 @@ export default function QuizApp() {
                 score={stage.game.scores[stage.game.scores.length - 1]}
                 nextLabel={
                   stage.game.scores.length < stage.game.rounds.length
-                    ? "Next song"
-                    : "Show the result"
+                    ? "Nächster Song"
+                    : "Ergebnis zeigen"
                 }
                 onNext={() => next(stage.game)}
               />
@@ -513,7 +517,7 @@ export default function QuizApp() {
                 points={[stage.game.scores[stage.game.scores.length - 1].total]}
               />
               {stage.game.players.length > 1 && (
-                <Scoreboard title="Standings" standings={standingsOf(stage.game)} />
+                <Scoreboard title="Zwischenstand" standings={standingsOf(stage.game)} />
               )}
             </>
           )}
@@ -566,7 +570,7 @@ export default function QuizApp() {
 
           {stage.kind === "done" && (
             <>
-              <Scoreboard title="Result" standings={stage.standings} />
+              <Scoreboard title="Ergebnis" standings={stage.standings} />
               <Celebration
                 players={winnersOf(stage.standings.map((standing) => standing.points))}
                 glad
@@ -574,9 +578,9 @@ export default function QuizApp() {
               />
               {playedSeed !== null && (
                 <p className="text-sm text-indigo-300">
-                  This game's seed was{" "}
-                  <span className="font-mono text-indigo-100">{playedSeed}</span>. With the same
-                  playlist and settings it gives the same game again.
+                  Der Seed dieses Spiels war{" "}
+                  <span className="font-mono text-indigo-100">{playedSeed}</span>. Mit derselben
+                  Playlist und denselben Einstellungen ergibt er wieder dasselbe Spiel.
                 </p>
               )}
               <QuizButton
@@ -584,7 +588,7 @@ export default function QuizApp() {
                 onClick={() => setStage({ kind: "setup" })}
                 className="text-lg"
               >
-                New game
+                Neues Spiel
               </QuizButton>
             </>
           )}

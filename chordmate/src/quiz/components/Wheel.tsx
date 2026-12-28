@@ -164,7 +164,9 @@ export function Wheel<T extends string>({
         onClick={() => setPhase("spinning")}
         className="absolute inset-0 grid place-items-center rounded-full text-xl font-extrabold text-amber-950 disabled:text-amber-950/50 enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fuchsia-300"
       >
-        <span className={`inline-block ${phase === "idle" ? "wheel-spin-invite" : ""}`}>Spin</span>
+        <span className={`inline-block ${phase === "idle" ? "wheel-spin-invite" : ""}`}>
+          Drehen
+        </span>
       </button>
     </div>
   );

@@ -44,7 +44,7 @@ const DEFAULTS: QuizSettings = {
   mode: "turns",
   questions: "classic",
   bonusRule: "rotate",
-  players: ["Player 1"],
+  players: ["Spieler 1"],
   songsPerPlayer: 5,
   snippetSeconds: 20,
   shortestSeconds: 2,

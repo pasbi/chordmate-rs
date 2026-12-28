@@ -4,11 +4,11 @@ import { Card, OptionButton, QuizButton } from "./ui";
 import { YearPicker } from "./YearPicker";
 
 const SNIPPET_LABELS: Record<SnippetStatus, string> = {
-  idle: "Ready",
-  starting: "Starting…",
-  playing: "Listen…",
-  ended: "That was it. Again?",
-  failed: "The song didn't play.",
+  idle: "Bereit",
+  starting: "Startet…",
+  playing: "Hör zu…",
+  ended: "Das war’s. Noch mal?",
+  failed: "Der Song wurde nicht abgespielt.",
 };
 
 /** Drawn rather than typed: browsers show "▶" as a colored emoji on some devices. */
@@ -41,7 +41,7 @@ export function SnippetPlayer({
       <div className="flex items-center gap-4">
         <QuizButton
           variant="primary"
-          aria-label="Play the snippet again"
+          aria-label="Ausschnitt noch einmal abspielen"
           disabled={status === "starting"}
           onClick={onPlay}
           className="w-16 h-16 text-2xl shrink-0"
@@ -130,19 +130,19 @@ export function RoundScreen({
         onPlay={onPlaySnippet}
       />
       <ChoiceQuestion
-        title="Which song?"
+        title="Welcher Song?"
         options={round.titleOptions}
         chosen={answer.title}
         onChoose={(title) => onAnswer({ title })}
       />
       <ChoiceQuestion
-        title="By whom?"
+        title="Von wem?"
         options={round.artistOptions}
         chosen={answer.artist}
         onChoose={(artist) => onAnswer({ artist })}
       />
       {round.year !== null && (
-        <Card title="From which year?">
+        <Card title="Aus welchem Jahr?">
           <YearPicker year={answer.year} onChange={(year) => onAnswer({ year })} />
         </Card>
       )}
@@ -152,7 +152,7 @@ export function RoundScreen({
         onClick={onSubmit}
         className="text-lg"
       >
-        {submitting ? "Checking the year…" : "Lock in"}
+        {submitting ? "Das Jahr wird geprüft…" : "Festlegen"}
       </QuizButton>
     </div>
   );

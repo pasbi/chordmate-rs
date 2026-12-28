@@ -35,47 +35,50 @@ export const CATEGORY_INFO: Record<
   { name: string; onWheel: string; description: string; buzzerDescription: string }
 > = {
   title: {
-    name: "Name the song",
+    name: "Song erraten",
     onWheel: "Song",
-    description: "A snippet plays. Which song is it?",
-    buzzerDescription: "The song plays. The first to buzz names it; the earlier, the more points.",
+    description: "Ein Ausschnitt läuft. Welcher Song ist es?",
+    buzzerDescription:
+      "Der Song läuft. Wer zuerst buzzert, nennt ihn; je früher, desto mehr Punkte.",
   },
   artist: {
-    name: "Name the artist",
-    onWheel: "Artist",
-    description: "A snippet plays. Who is it by?",
+    name: "Interpret erraten",
+    onWheel: "Interpret",
+    description: "Ein Ausschnitt läuft. Von wem ist der Song?",
     buzzerDescription:
-      "The song plays. The first to buzz names the artist; the earlier, the more points.",
+      "Der Song läuft. Wer zuerst buzzert, nennt den Interpreten; je früher, desto mehr Punkte.",
   },
   year: {
-    name: "Name the year",
-    onWheel: "Year",
+    name: "Jahr erraten",
+    onWheel: "Jahr",
     description:
-      "A snippet plays. From which year is the song? One year off still gives most of the points.",
+      "Ein Ausschnitt läuft. Aus welchem Jahr ist der Song? Ein Jahr daneben gibt noch die meisten Punkte.",
     buzzerDescription:
-      "No buzzers: the song plays, everyone guesses its year, and the nearest wins.",
+      "Ohne Buzzer: Der Song läuft, alle raten sein Jahr, und wer am nächsten liegt, gewinnt.",
   },
   shortest: {
-    name: "Just a moment",
+    name: "Nur ein Moment",
     onWheel: "Moment",
-    description: "You hear only a moment of a song. Name it, or hear more of it for fewer points.",
+    description:
+      "Du hörst nur einen Moment eines Songs. Nenne ihn, oder höre mehr davon für weniger Punkte.",
     buzzerDescription:
-      "You hear only a moment of a song. Buzz to name it, or let more of it play for fewer points.",
+      "Ihr hört nur einen Moment eines Songs. Buzzert, um ihn zu nennen, oder lasst mehr davon laufen für weniger Punkte.",
   },
   sort: {
-    name: "Put in order",
-    onWheel: "Order",
-    description: "Four songs, no music. Put them in the order they came out.",
+    name: "Ordnen",
+    onWheel: "Ordnen",
+    description:
+      "Vier Songs, keine Musik. Bringe sie in die Reihenfolge, in der sie erschienen sind.",
     buzzerDescription:
-      "Four songs, no music. Buzz once you know the order they came out in, then put them in it. Only a fully right order counts.",
+      "Vier Songs, keine Musik. Buzzere, sobald du weißt, in welcher Reihenfolge sie erschienen sind, und ordne sie dann. Nur eine ganz richtige Reihenfolge zählt.",
   },
   cover: {
-    name: "Name the album",
+    name: "Album erraten",
     onWheel: "Cover",
     description:
-      "An album cover gets sharper and sharper. The sooner you name the album, the more points.",
+      "Ein Albumcover wird immer schärfer. Je früher du das Album nennst, desto mehr Punkte.",
     buzzerDescription:
-      "An album cover gets sharper and sharper. The first to buzz names the album; the sooner, the more points.",
+      "Ein Albumcover wird immer schärfer. Wer zuerst buzzert, nennt das Album; je früher, desto mehr Punkte.",
   },
 };
 
@@ -357,5 +360,5 @@ export function withPlayableRound(
  */
 export function roundLabel(spinIndex: number, spinCount: number, playerCount: number) {
   const round = Math.floor(spinIndex / playerCount) + 1;
-  return `Round ${round} of ${Math.ceil(spinCount / playerCount)}`;
+  return `Runde ${round} von ${Math.ceil(spinCount / playerCount)}`;
 }

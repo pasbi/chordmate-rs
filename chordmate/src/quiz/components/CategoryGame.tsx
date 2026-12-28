@@ -100,7 +100,7 @@ export function OrderResult({ rounds, explained }: { rounds: Round[]; explained:
             </span>
             {explained && (
               <span className="shrink-0 text-sm text-indigo-300 tabular-nums">
-                right against {rounds.length - 1 - wrongOf(index)} of {rounds.length - 1}
+                richtig zu {rounds.length - 1 - wrongOf(index)} von {rounds.length - 1}
               </span>
             )}
           </li>
@@ -109,12 +109,12 @@ export function OrderResult({ rounds, explained }: { rounds: Round[]; explained:
       {explained && (
         <div className="flex flex-col gap-1">
           <p className="font-semibold text-indigo-100">
-            {pairCount - wrong.length} of {pairCount} pairs of songs stand the right way round. Each
-            of them counts.
+            {pairCount - wrong.length} von {pairCount} Song-Paaren stehen in der richtigen
+            Reihenfolge. Jedes davon zählt.
           </p>
           {wrong.map(({ upper, lower }) => (
             <p key={`${upper}-${lower}`} className="text-rose-200">
-              ✗ {named(upper)} stands above {named(lower)}
+              ✗ {named(upper)} steht über {named(lower)}
             </p>
           ))}
         </div>
@@ -199,7 +199,7 @@ function CategoryRoundScreen({
       case "title":
         return (
           <ChoiceQuestion
-            title="Which song?"
+            title="Welcher Song?"
             options={planned.round.titleOptions}
             snippet={snippet}
             snippetLengthMs={snippetLengthMs}
@@ -212,13 +212,13 @@ function CategoryRoundScreen({
       case "artist":
         return (
           <ChoiceQuestion
-            title="By whom?"
+            title="Von wem?"
             options={planned.round.artistOptions}
             snippet={snippet}
             snippetLengthMs={snippetLengthMs}
             onPlaySnippet={() => playFromStart(planned.round, snippetLengthMs)}
             onAnswer={(artist) =>
-              answered("Artist", artist, artistLabel(planned.round.track), CATEGORY_POINTS)
+              answered("Interpret", artist, artistLabel(planned.round.track), CATEGORY_POINTS)
             }
           />
         );
@@ -231,7 +231,7 @@ function CategoryRoundScreen({
             onAnswer={(year) =>
               void reveal([planned.round], ([settled]) => ({
                 kind: "answer",
-                question: "Year",
+                question: "Jahr",
                 given: String(year),
                 correct: String(settled.year),
                 points: yearPoints(year, settled.year!),
@@ -290,7 +290,7 @@ function CategoryRoundScreen({
                 <p className="text-lg">{info.description}</p>
               </Card>
               <QuizButton variant="primary" className="text-lg" onClick={begin}>
-                Go
+                Los
               </QuizButton>
             </>
           )}
@@ -299,7 +299,7 @@ function CategoryRoundScreen({
     case "question":
       return question();
     case "settling":
-      return <p className="text-xl">Checking the year…</p>;
+      return <p className="text-xl">Das Jahr wird geprüft…</p>;
     case "reveal": {
       const { outcome, rounds } = phase;
       return (
@@ -310,7 +310,7 @@ function CategoryRoundScreen({
             ) : (
               <LateYearSolutionCard round={rounds[0]} settleYear={settleYear} />
             ))}
-          <Card title={`${outcome.points} of ${CATEGORY_POINTS} points`}>
+          <Card title={`${outcome.points} von ${CATEGORY_POINTS} Punkten`}>
             {outcome.kind === "answer" ? (
               <ul>
                 <ResultRow
@@ -399,7 +399,7 @@ export function CategoryGame({
         <span />
         {players.length > 1 ? (
           <TurnBanner players={players} player={player}>
-            {scored ? "" : "your turn"}
+            {scored ? "" : "du bist dran"}
           </TurnBanner>
         ) : (
           <span />
@@ -413,7 +413,7 @@ export function CategoryGame({
         key={roundIndex}
         planned={rounds[roundIndex]}
         playback={playback}
-        nextLabel={last ? "Show the result" : "Next question"}
+        nextLabel={last ? "Ergebnis zeigen" : "Nächste Frage"}
         onScored={score}
         onNext={next}
         {...shared}
@@ -421,7 +421,7 @@ export function CategoryGame({
       {scoredPoints !== null && <QuestionShow asked={[player]} points={[scoredPoints]} />}
       {/* Only with a solution: a question has the screen to itself. */}
       {players.length > 1 && scored && (
-        <Scoreboard title="Standings" standings={standingsOf(totals, played)} />
+        <Scoreboard title="Zwischenstand" standings={standingsOf(totals, played)} />
       )}
     </>
   );

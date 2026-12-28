@@ -54,10 +54,12 @@ function Buzzer({
       disabled={lockedOut}
       // Reacts to the touch itself rather than to its release, as a buzzer should.
       onPointerDown={onBuzz}
-      className={`flex-1 min-w-0 h-full rounded-3xl text-2xl font-extrabold text-white break-words shadow-lg active:scale-95 transition-transform disabled:opacity-25 ${color}`}
+      // .buzzer (quiz.css): a finger on a buzzer never scrolls or pans, so the browser never takes the
+      // touch away from it.
+      className={`buzzer flex-1 min-w-0 h-full rounded-3xl text-2xl font-extrabold text-white break-words shadow-lg active:scale-95 transition-transform disabled:opacity-25 ${color}`}
     >
       {name}
-      {lockedOut && <span className="block text-sm font-medium">out for this song</span>}
+      {lockedOut && <span className="block text-sm font-medium">raus für diesen Song</span>}
     </button>
   );
 }
@@ -100,11 +102,64 @@ export function BuzzerRows({
       </div>
       <div className="flex items-center gap-3 px-2">
         <div className="flex-1 min-w-0">{children}</div>
-        <QuizButton variant="quiet" aria-label="End the game" onClick={onEnd}>
+        <QuizButton variant="quiet" aria-label="Spiel beenden" onClick={onEnd}>
           ✕
         </QuizButton>
       </div>
       <div className="flex-1 min-h-20 flex gap-3">{row(0, bottomCount)}</div>
+    </div>
+  );
+}
+
+/**
+ * The choices of a question, to be read before anyone buzzes: how hard a question is shows
+ * only with what there is to choose from. Not for tapping; a choice already tried is struck.
+ */
+export function ChoicesInSight({
+  options,
+  struck,
+  singleColumn,
+}: {
+  options: readonly string[];
+  struck: readonly string[];
+  /** For a narrow place, e.g. beside a picture. */
+  singleColumn: boolean;
+}) {
+  return (
+    <ul className={`grid gap-2 ${singleColumn ? "grid-cols-1" : "grid-cols-2"}`}>
+      {options.map((option) => (
+        <li
+          key={option}
+          className={`px-4 py-2 rounded-xl text-lg sm:text-xl font-semibold leading-tight break-words ${
+            struck.includes(option)
+              ? "bg-indigo-950/60 text-indigo-400 line-through"
+              : "bg-indigo-800 text-indigo-50"
+          }`}
+        >
+          {option}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The choices once for each side of the table, with what is `children` between them. */
+export function ChoicesForBothSides({
+  options,
+  struck,
+  children,
+}: {
+  options: readonly string[];
+  struck: readonly string[];
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="rotate-180">
+        <ChoicesInSight options={options} struck={struck} singleColumn={false} />
+      </div>
+      {children}
+      <ChoicesInSight options={options} struck={struck} singleColumn={false} />
     </div>
   );
 }
@@ -130,10 +185,10 @@ export function ListeningStrip({
       <div className="flex-1 flex flex-col gap-2 min-w-0">
         <span className="text-lg font-semibold">
           {snippet.status === "failed"
-            ? (snippet.error ?? "The song didn't play.")
+            ? (snippet.error ?? "Der Song wurde nicht abgespielt.")
             : playing
               ? prompt
-              : "Starting…"}
+              : "Startet…"}
         </span>
         <div className="h-2 rounded-full bg-indigo-900 overflow-hidden">
           {/* A new element per status, so that the bar moves on with each resuming. */}
@@ -153,7 +208,7 @@ export function ListeningStrip({
       </div>
       {snippet.status === "failed" && (
         <QuizButton variant="primary" onClick={onRetry}>
-          Try again
+          Noch einmal versuchen
         </QuizButton>
       )}
     </div>
@@ -243,7 +298,7 @@ function BonusQuestions({
     <>
       {prompt}
       {artistAsked && (
-        <Card title="By whom?">
+        <Card title="Von wem?">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {round.artistOptions.map((option) => (
               <OptionButton
@@ -257,7 +312,7 @@ function BonusQuestions({
         </Card>
       )}
       {round.year !== null && (
-        <Card title="From which year?">
+        <Card title="Aus welchem Jahr?">
           <YearPicker year={answer.year} onChange={(year) => setAnswer({ ...answer, year })} />
         </Card>
       )}
@@ -267,7 +322,7 @@ function BonusQuestions({
         onClick={() => onAnswer(answer)}
         className="text-lg"
       >
-        Lock in
+        Festlegen
       </QuizButton>
     </>
   );
@@ -283,14 +338,14 @@ export function Points({ points }: { points: number | null }) {
 
 function SongScores({ players, scores }: { players: string[]; scores: BuzzerScore[] }) {
   return (
-    <Card title="This song">
+    <Card title="Dieser Song">
       <table className="w-full">
         <thead>
           <tr className="text-xs uppercase tracking-wider text-indigo-300">
             <th />
             <th className="px-2 text-right font-medium">Song</th>
-            <th className="px-2 text-right font-medium">Artist</th>
-            <th className="px-2 text-right font-medium">Year</th>
+            <th className="px-2 text-right font-medium">Interpret</th>
+            <th className="px-2 text-right font-medium">Jahr</th>
           </tr>
         </thead>
         <tbody>
@@ -300,7 +355,7 @@ function SongScores({ players, scores }: { players: string[]; scores: BuzzerScor
                 <PlayerName players={players} player={player} />
                 {score.answer?.year != null && (
                   <span className="ml-2 text-sm text-indigo-300 tabular-nums">
-                    guessed {score.answer.year}
+                    Tipp: {score.answer.year}
                   </span>
                 )}
               </td>
@@ -317,12 +372,12 @@ function SongScores({ players, scores }: { players: string[]; scores: BuzzerScor
 
 function TitleOutcome({ state, players }: { state: BuzzerRound; players: string[] }) {
   if (state.titleWinner === null) {
-    return <p className="text-indigo-200">Nobody named the song.</p>;
+    return <p className="text-indigo-200">Niemand hat den Song genannt.</p>;
   }
   return (
     <p className="text-indigo-200">
-      <PlayerName players={players} player={state.titleWinner} /> named it: “{state.correctTitle}”,{" "}
-      {signed(state.titleScores[state.titleWinner])} points.
+      <PlayerName players={players} player={state.titleWinner} /> hat ihn genannt: „
+      {state.correctTitle}“, {signed(state.titleScores[state.titleWinner])} Punkte.
     </p>
   );
 }
@@ -427,7 +482,7 @@ function BuzzerSong({
 
   const songNumber = (
     <p className="text-indigo-200 tabular-nums">
-      Song {roundIndex + 1} of {roundCount}
+      Song {roundIndex + 1} von {roundCount}
     </p>
   );
 
@@ -436,12 +491,12 @@ function BuzzerSong({
       return (
         <>
           {songNumber}
-          <Card title="Get ready">
-            <p className="text-xl">Fingers on the buzzers!</p>
+          <Card title="Macht euch bereit">
+            <p className="text-xl">Finger auf die Buzzer!</p>
             <p className="text-sm text-indigo-300">
-              The first to buzz names the song: up to {MAX_TITLE_POINTS} points, more the earlier
-              the buzz, and {signed(WRONG_TITLE_POINTS)} for a wrong answer. Then everyone guesses
-              the artist and the year.
+              Wer zuerst buzzert, nennt den Song: bis zu {MAX_TITLE_POINTS} Punkte, je früher, desto
+              mehr, und {signed(WRONG_TITLE_POINTS)} für eine falsche Antwort. Danach raten alle
+              Interpret und Jahr.
             </p>
           </Card>
           <QuizButton
@@ -452,20 +507,22 @@ function BuzzerSong({
               listen(0);
             }}
           >
-            Play the song
+            Song abspielen
           </QuizButton>
         </>
       );
     case "listening":
       return (
         <BuzzerRows players={players} lockedOut={state.lockedOut} onBuzz={buzz} onEnd={onEnd}>
-          <ListeningStrip
-            snippet={snippet}
-            listenMs={listenMs}
-            listenedMs={state.listenedMs}
-            prompt="Buzz when you know the song!"
-            onRetry={() => listen(state.listenedMs)}
-          />
+          <ChoicesForBothSides options={round.titleOptions} struck={state.struckTitles}>
+            <ListeningStrip
+              snippet={snippet}
+              listenMs={listenMs}
+              listenedMs={state.listenedMs}
+              prompt="Buzzert, wenn ihr den Song kennt!"
+              onRetry={() => listen(state.listenedMs)}
+            />
+          </ChoicesForBothSides>
         </BuzzerRows>
       );
     case "answering":
@@ -473,10 +530,10 @@ function BuzzerSong({
         <FacingPlayer player={state.buzzer!} playerCount={players.length}>
           {songNumber}
           <BuzzedChoice
-            title="Which song?"
+            title="Welcher Song?"
             prompt={
               <TurnBanner players={players} player={state.buzzer!}>
-                you buzzed!
+                du hast gebuzzert!
               </TurnBanner>
             }
             options={round.titleOptions}
@@ -489,10 +546,10 @@ function BuzzerSong({
       return (
         <>
           {songNumber}
-          <Card title="Wrong">
+          <Card title="Falsch">
             <p className="text-xl">
-              {signed(WRONG_TITLE_POINTS)} for{" "}
-              <PlayerName players={players} player={state.buzzer!} />, who is out for this song.
+              {signed(WRONG_TITLE_POINTS)} für{" "}
+              <PlayerName players={players} player={state.buzzer!} /> – raus für diesen Song.
             </p>
           </Card>
           <QuizButton
@@ -505,7 +562,7 @@ function BuzzerSong({
               }
             }}
           >
-            {canResume(state) ? "Listen on" : "Go on"}
+            {canResume(state) ? "Weiterhören" : "Weiter"}
           </QuizButton>
         </>
       );
@@ -518,7 +575,7 @@ function BuzzerSong({
             key={bonusPlayer(state)}
             prompt={
               <TurnBanner players={players} player={bonusPlayer(state)}>
-                your guess:
+                dein Tipp:
               </TurnBanner>
             }
             round={round}
@@ -530,7 +587,7 @@ function BuzzerSong({
       return (
         <>
           {songNumber}
-          <p className="text-xl">Checking the year…</p>
+          <p className="text-xl">Das Jahr wird geprüft…</p>
         </>
       );
     case "reveal": {
@@ -552,9 +609,9 @@ function BuzzerSong({
           />
           <SongScores players={players} scores={scores} />
           <QuizButton variant="primary" className="text-lg" onClick={() => onNext(newTotals)}>
-            {roundIndex + 1 < roundCount ? "Next song" : "Show the result"}
+            {roundIndex + 1 < roundCount ? "Nächster Song" : "Ergebnis zeigen"}
           </QuizButton>
-          <Scoreboard title="Standings" standings={standings} />
+          <Scoreboard title="Zwischenstand" standings={standings} />
         </>
       );
     }

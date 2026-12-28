@@ -273,7 +273,7 @@ export function Celebration({
           onClick={() => setReplays(replays + 1)}
           className="celebration self-center px-5 py-2 rounded-full bg-indigo-800 text-indigo-100 font-semibold active:scale-95 transition-transform"
         >
-          🎉 Once more
+          🎉 Noch einmal
         </button>
       )}
     </>

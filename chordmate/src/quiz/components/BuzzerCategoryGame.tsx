@@ -30,6 +30,8 @@ import {
   AnswerTimer,
   BuzzedChoice,
   BuzzerRows,
+  ChoicesForBothSides,
+  ChoicesInSight,
   FacingPlayer,
   ListeningStrip,
   PlayerName,
@@ -86,7 +88,7 @@ function SpinFirst({
   const info = CATEGORY_INFO[planned.category];
   return (
     <>
-      <p className="text-center text-2xl sm:text-3xl font-bold">Spin the wheel</p>
+      <p className="text-center text-2xl sm:text-3xl font-bold">Dreht das Rad</p>
       <Wheel
         segments={categories.map((id) => ({ id, label: CATEGORY_INFO[id].onWheel }))}
         target={planned.category}
@@ -98,13 +100,13 @@ function SpinFirst({
             <p className="text-lg">{info.buzzerDescription}</p>
             {planned.category !== "year" && (
               <p className="text-sm text-indigo-300">
-                A wrong answer costs {-WRONG_ANSWER_POINTS} points and puts you out for this
-                question.
+                Eine falsche Antwort kostet {-WRONG_ANSWER_POINTS} Punkte, und du bist raus für
+                diese Frage.
               </p>
             )}
           </Card>
           <QuizButton variant="primary" className="text-lg" onClick={onGo}>
-            {planned.category === "year" ? "Play the song" : "Fingers on the buzzers – go"}
+            {planned.category === "year" ? "Song abspielen" : "Finger auf die Buzzer – los"}
           </QuizButton>
         </>
       )}
@@ -140,7 +142,7 @@ function RoundReveal({
     <>
       {children}
       <QuestionShow asked={players.map((_, player) => player)} points={scores} />
-      <Card title="This question">
+      <Card title="Diese Frage">
         <table className="w-full">
           <tbody>
             {scores.map((score, player) => (
@@ -149,7 +151,7 @@ function RoundReveal({
                   <PlayerName players={players} player={player} />
                   {guesses?.[player] != null && (
                     <span className="ml-2 text-sm text-indigo-300 tabular-nums">
-                      guessed {guesses[player]}
+                      Tipp: {guesses[player]}
                     </span>
                   )}
                 </td>
@@ -162,7 +164,7 @@ function RoundReveal({
       <QuizButton variant="primary" className="text-lg" onClick={() => onNext(scores)}>
         {nextLabel}
       </QuizButton>
-      <Scoreboard title="Standings" standings={standings} />
+      <Scoreboard title="Zwischenstand" standings={standings} />
     </>
   );
 }
@@ -184,7 +186,7 @@ function SongList({ rounds }: { rounds: Round[] }) {
 function SkipButton({ onSkip }: { onSkip: () => void }) {
   return (
     <QuizButton variant="quiet" onClick={onSkip}>
-      Nobody knows – skip
+      Keiner weiß es – überspringen
     </QuizButton>
   );
 }
@@ -195,19 +197,19 @@ function choiceOf(planned: CategoryRound) {
     case "title":
     case "shortest":
       return {
-        title: "Which song?",
+        title: "Welcher Song?",
         options: planned.round.titleOptions,
         correct: planned.round.track.title,
       };
     case "artist":
       return {
-        title: "By whom?",
+        title: "Von wem?",
         options: planned.round.artistOptions,
         correct: artistLabel(planned.round.track),
       };
     case "cover":
       return {
-        title: "Which album?",
+        title: "Welches Album?",
         options: planned.albumOptions,
         correct: albumLabel(planned.round.track),
       };
@@ -408,8 +410,8 @@ function RaceRound({
             listenedMs={race.elapsedMs}
             prompt={
               category === "title"
-                ? "Buzz when you know the song!"
-                : "Buzz when you know who it is!"
+                ? "Buzzert, wenn ihr den Song kennt!"
+                : "Buzzert, wenn ihr wisst, wer es ist!"
             }
             onRetry={() => listen(race.elapsedMs)}
           />
@@ -420,8 +422,8 @@ function RaceRound({
           <div className="flex flex-wrap items-center gap-3">
             <span className="flex-1 text-lg font-semibold">
               {snippet.status === "failed"
-                ? (snippet.error ?? "The song didn't play.")
-                : `Which song was that? Worth ${steps[stepIndex].points} points`}
+                ? (snippet.error ?? "Der Song wurde nicht abgespielt.")
+                : `Welcher Song war das? ${steps[stepIndex].points} Punkte wert`}
             </span>
             {next === undefined ? (
               <QuizButton variant="quiet" onClick={() => playStep(stepIndex)}>
@@ -435,7 +437,7 @@ function RaceRound({
                   playStep(stepIndex + 1);
                 }}
               >
-                Hear {next.lengthMs / 1000} s, for {next.points} points
+                {next.lengthMs / 1000} s hören, für {next.points} Punkte
               </QuizButton>
             )}
             <SkipButton onSkip={skip} />
@@ -444,15 +446,22 @@ function RaceRound({
       }
       case "cover":
         return (
+          // The albums beside the cover, once for each side of the table.
           <div className="flex items-center justify-center gap-4">
-            <div className="w-[min(60vw,48dvh)]">
+            <div className="flex-1 min-w-0 rotate-180">
+              <ChoicesInSight options={choice!.options} struck={race.struck} singleColumn />
+            </div>
+            <div className="shrink-0 w-[min(40vw,48dvh)]">
               <CoverCountdown
                 coverUrl={round.track.coverUrl!}
                 // Sharpens on from where it stood at the last buzz.
                 elapsedBeforeMs={race.elapsedMs}
               />
             </div>
-            <SkipButton onSkip={skip} />
+            <div className="flex-1 min-w-0 flex flex-col gap-2">
+              <ChoicesInSight options={choice!.options} struck={race.struck} singleColumn />
+              <SkipButton onSkip={skip} />
+            </div>
           </div>
         );
       case "sort":
@@ -464,7 +473,7 @@ function RaceRound({
             </div>
             <div className="flex items-center gap-3">
               <span className="flex-1 font-semibold">
-                Oldest first: buzz when you know the order!
+                Ältester zuerst: Buzzert, wenn ihr die Reihenfolge kennt!
               </span>
               <SkipButton onSkip={skip} />
             </div>
@@ -480,7 +489,13 @@ function RaceRound({
     case "racing":
       return (
         <BuzzerRows players={players} lockedOut={race.lockedOut} onBuzz={buzz} onEnd={onEnd}>
-          {middle()}
+          {choice === null || category === "cover" ? (
+            middle()
+          ) : (
+            <ChoicesForBothSides options={choice.options} struck={race.struck}>
+              {middle()}
+            </ChoicesForBothSides>
+          )}
         </BuzzerRows>
       );
     case "answering":
@@ -491,7 +506,7 @@ function RaceRound({
               title={choice.title}
               prompt={
                 <TurnBanner players={players} player={race.buzzer!}>
-                  you buzzed!
+                  du hast gebuzzert!
                 </TurnBanner>
               }
               options={choice.options}
@@ -501,11 +516,11 @@ function RaceRound({
               }
             />
           ) : judging ? (
-            <p className="text-xl">Checking the years…</p>
+            <p className="text-xl">Die Jahre werden geprüft…</p>
           ) : (
             <>
               <TurnBanner players={players} player={race.buzzer!}>
-                you buzzed! Put them in order:
+                du hast gebuzzert! Ordne sie:
               </TurnBanner>
               <AnswerTimer timeMs={SORT_ANSWER_TIME_MS} />
               <SortQuestion rounds={rounds} onAnswer={(order) => void judgeOrder(order)} />
@@ -518,16 +533,16 @@ function RaceRound({
         <>
           <Card title="Wrong">
             <p className="text-xl">
-              {signed(WRONG_ANSWER_POINTS)} for {buzzerName()}, who is out for this round.
+              {signed(WRONG_ANSWER_POINTS)} für {buzzerName()} – raus für diese Runde.
             </p>
           </Card>
           <QuizButton variant="primary" className="text-lg" onClick={goOn}>
-            Go on
+            Weiter
           </QuizButton>
         </>
       );
     case "scoring":
-      return <p className="text-xl">Checking the year…</p>;
+      return <p className="text-xl">Das Jahr wird geprüft…</p>;
     case "reveal": {
       const shown = solved ?? rounds;
       return (
@@ -540,7 +555,7 @@ function RaceRound({
           onNext={onNext}
         >
           {category === "sort" ? (
-            <Card title="In the order they came out">
+            <Card title="In der Reihenfolge ihres Erscheinens">
               <OrderResult
                 rounds={[...shown].sort((a, b) => a.year! - b.year!)}
                 explained={false}
@@ -551,10 +566,10 @@ function RaceRound({
           )}
           <p className="text-indigo-200">
             {race.winner === null ? (
-              "Nobody got it."
+              "Niemand hat es gewusst."
             ) : (
               <>
-                <PlayerName players={players} player={race.winner} /> got it.
+                <PlayerName players={players} player={race.winner} /> hat es gewusst.
               </>
             )}
           </p>
@@ -637,13 +652,13 @@ function YearRound({
     );
   }
   if (guesses.length === players.length) {
-    return <p className="text-xl">Checking the year…</p>;
+    return <p className="text-xl">Das Jahr wird geprüft…</p>;
   }
   const player = order[guesses.length];
   return (
     <FacingPlayer player={player} playerCount={players.length}>
       <TurnBanner players={players} player={player}>
-        your guess:
+        dein Tipp:
       </TurnBanner>
       <SnippetPlayer
         status={snippet.status}
@@ -651,7 +666,7 @@ function YearRound({
         lengthMs={listenMs}
         onPlay={playSnippet}
       />
-      <Card title="From which year?">
+      <Card title="Aus welchem Jahr?">
         <YearPicker year={guess} onChange={setGuess} />
       </Card>
       <QuizButton
@@ -660,7 +675,7 @@ function YearRound({
         disabled={guess === null}
         onClick={() => void lockIn(guess!)}
       >
-        Lock in
+        Festlegen
       </QuizButton>
     </FacingPlayer>
   );

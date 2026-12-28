@@ -31,7 +31,8 @@ export async function fetchReleaseYear(track: QuizTrack): Promise<number | null>
   const { data, errors }: ReleaseYearsResponse = await response.json();
   if (!data) {
     throw new Error(
-      errors?.[0]?.message ?? `Looking up the release year failed (${response.status})`
+      errors?.[0]?.message ??
+        `Das Erscheinungsjahr konnte nicht ermittelt werden (${response.status})`
     );
   }
   return data.releaseYears[0]?.year ?? null;

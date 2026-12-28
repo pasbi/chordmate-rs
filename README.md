@@ -64,7 +64,8 @@ Planned features are described in [BACKLOG.md](BACKLOG.md).
 ## Song Quiz
 
 A guessing game for one tablet passed around, at `/quiz` (e.g.
-`https://<domain>/quiz`). It is a second page of the same build and shares the
+`https://<domain>/quiz`). Its pages are in German; the names used below are
+English for what they show ("Runden" for rounds, "Reihum" for taking turns, …). It is a second page of the same build and shares the
 Spotify login, but shows nothing of ChordMate and has its own name and icon.
 
 - Choose a playlist: search Spotify, pick one from your library ("Your
@@ -101,7 +102,9 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
     then have 30 seconds to arrange; only a fully right order counts. The
     year has no buzz: everyone guesses in turn, and the nearest guess wins.
 - Mode "Buzzer" (two players or more): everyone has a buzzer at the tablet's
-  edge. The first to buzz stops the song and has 7 seconds to pick the title:
+  edge. The choices lie between the buzzers from the start, readable from
+  both sides, so that everyone can judge the question before buzzing. The
+  first to buzz stops the song and has 7 seconds to pick the title:
   10 points right at the start of the song, falling to 5 at its end. A wrong
   answer costs 5 points and the player is out for this song, the wrong title is
   struck, and the song goes on for the others. Then every player in turn

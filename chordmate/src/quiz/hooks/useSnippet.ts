@@ -53,7 +53,7 @@ export function useSnippet(playback: Playback | null) {
           if (playsTrack(state, trackUri, null) && state !== null && !state.paused) {
             position = state.position;
           } else if (performance.now() - startedAt > START_TIMEOUT_MS) {
-            throw new Error("The song didn't start playing.");
+            throw new Error("Der Song hat nicht angefangen zu spielen.");
           }
         }
         if (superseded()) {

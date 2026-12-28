@@ -31,7 +31,7 @@ function PlayerNames({
         <div key={index} className="flex items-center gap-2">
           <span className={`w-4 h-4 shrink-0 rounded-full ${playerColors(index).strong}`} />
           <input
-            aria-label={`Name of player ${index + 1}`}
+            aria-label={`Name von Spieler ${index + 1}`}
             value={player}
             onChange={(event) => rename(index, event.target.value)}
             className={`${INPUT_CLASSES} flex-1 min-w-0`}
@@ -39,7 +39,7 @@ function PlayerNames({
           {players.length > 1 && (
             <QuizButton
               variant="quiet"
-              aria-label={`Remove player ${index + 1}`}
+              aria-label={`Spieler ${index + 1} entfernen`}
               onClick={() => onChange(players.filter((_, i) => i !== index))}
             >
               ✕
@@ -51,9 +51,9 @@ function PlayerNames({
         <QuizButton
           variant="quiet"
           className="self-start"
-          onClick={() => onChange([...players, `Player ${players.length + 1}`])}
+          onClick={() => onChange([...players, `Spieler ${players.length + 1}`])}
         >
-          + Add player
+          + Spieler hinzufügen
         </QuizButton>
       )}
     </div>
@@ -96,35 +96,35 @@ function Slider<T extends number>({
   );
 }
 
-const MODE_LABELS: Record<GameMode, string> = { turns: "Take turns", buzzer: "Buzzer" };
+const MODE_LABELS: Record<GameMode, string> = { turns: "Reihum", buzzer: "Buzzer" };
 const MODE_DESCRIPTIONS: Record<GameMode, string> = {
-  turns: "The players take turns; each question is one player's.",
-  buzzer: "Everyone plays at once, each with a buzzer; the first to buzz answers.",
+  turns: "Die Spieler sind reihum dran; jede Frage gehört einem Spieler.",
+  buzzer: "Alle spielen gleichzeitig, jeder mit einem Buzzer; wer zuerst buzzert, antwortet.",
 };
 
 const QUESTION_LABELS: Record<QuestionSet, string> = {
-  classic: "Song, artist, year",
-  categories: "Categories",
+  classic: "Song, Interpret, Jahr",
+  categories: "Kategorien",
 };
 const QUESTION_DESCRIPTIONS: Record<QuestionSet, string> = {
   classic:
-    "Every song asks for all three. With buzzers: the first to buzz names the song, then everyone guesses artist and year.",
+    "Bei jedem Song wird nach allen dreien gefragt. Mit Buzzern: Wer zuerst buzzert, nennt den Song, dann raten alle Interpret und Jahr.",
   categories:
-    "A wheel decides each question: song, artist, year, a moment of a song, songs to put in order, or an album cover that sharpens. Ten points each.",
+    "Ein Glücksrad bestimmt jede Frage: Song, Interpret, Jahr, ein Moment eines Songs, Songs zum Ordnen oder ein Albumcover, das schärfer wird. Jeweils zehn Punkte.",
 };
 
 const BONUS_RULE_LABELS: Record<BonusRule, string> = {
-  rotate: "Everyone in turn",
-  winnerLast: "Who named the song",
-  trailingLast: "Who has the fewest points",
+  rotate: "Alle reihum",
+  winnerLast: "Wer den Song genannt hat",
+  trailingLast: "Wer die wenigsten Punkte hat",
 };
 const BONUS_RULE_DESCRIPTIONS: Record<BonusRule, string> = {
   rotate:
-    "Guessing last is an advantage, since the earlier guesses can be seen. Who starts moves on by one with each song.",
+    "Als Letzter zu raten ist ein Vorteil, weil man die früheren Tipps sieht. Wer anfängt, rückt mit jedem Song eins weiter.",
   winnerLast:
-    "Guessing last is an advantage, since the earlier guesses can be seen. Naming the song earns it.",
+    "Als Letzter zu raten ist ein Vorteil, weil man die früheren Tipps sieht. Wer den Song nennt, verdient ihn sich.",
   trailingLast:
-    "Guessing last is an advantage, since the earlier guesses can be seen. The leader guesses first, the player with the fewest points last.",
+    "Als Letzter zu raten ist ein Vorteil, weil man die früheren Tipps sieht. Der Führende rät zuerst, der Spieler mit den wenigsten Punkten zuletzt.",
 };
 
 /** Which categories are on the wheel: any of them, but at least one. */
@@ -140,7 +140,7 @@ function CategoryChoice({
   return (
     // A row of its own, its fields sharing the width: six buttons fit beside no label.
     <div className="flex flex-col gap-2">
-      <span className="text-indigo-200">On the wheel</span>
+      <span className="text-indigo-200">Auf dem Rad</span>
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
         {CATEGORIES.map((category) => {
           const on = chosen.includes(category);
@@ -191,19 +191,19 @@ function DeviceSelect({
   return (
     <div className="flex gap-2">
       <select
-        aria-label="Play on"
+        aria-label="Wiedergabe auf"
         value={targetName ?? ""}
         onChange={(event) => onSelect(event.target.value === "" ? null : event.target.value)}
         className={`${INPUT_CLASSES} flex-1 min-w-0`}
       >
-        <option value="">This device ({thisDeviceDetail})</option>
+        <option value="">Dieses Gerät ({thisDeviceDetail})</option>
         {listed.map((name) => (
           <option key={name} value={name}>
             {name}
           </option>
         ))}
       </select>
-      <QuizButton variant="quiet" aria-label="Look for devices again" onClick={onRefresh}>
+      <QuizButton variant="quiet" aria-label="Erneut nach Geräten suchen" onClick={onRefresh}>
         ↻
       </QuizButton>
     </div>
@@ -257,12 +257,12 @@ export function SetupScreen({
           onChoose={(playlist) => onChange({ playlist })}
         />
       </Card>
-      <Card title="Players">
+      <Card title="Spieler">
         <PlayerNames players={settings.players} onChange={(players) => onChange({ players })} />
       </Card>
-      <Card title="Game">
+      <Card title="Spiel">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="w-full sm:w-40 text-indigo-200">Mode</span>
+          <span className="w-full sm:w-40 text-indigo-200">Modus</span>
           {GAME_MODES.map((mode) => (
             <button
               key={mode}
@@ -281,7 +281,7 @@ export function SetupScreen({
         </div>
         <p className="text-sm text-indigo-300">{MODE_DESCRIPTIONS[settings.mode]}</p>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="w-full sm:w-40 text-indigo-200">Questions</span>
+          <span className="w-full sm:w-40 text-indigo-200">Fragen</span>
           {QUESTION_SETS.map((questions) => (
             <button
               key={questions}
@@ -309,7 +309,7 @@ export function SetupScreen({
           <>
             <label className="flex flex-wrap items-center gap-2">
               <span className="w-full sm:w-40 text-indigo-200">
-                {withCategories ? "Last to guess the year" : "Last to guess artist and year"}
+                {withCategories ? "Rät das Jahr zuletzt" : "Rät Interpret und Jahr zuletzt"}
               </span>
               <select
                 value={settings.bonusRule}
@@ -331,14 +331,14 @@ export function SetupScreen({
           </>
         )}
         <Slider
-          label={withCategories ? "Rounds" : "Songs per player"}
+          label={withCategories ? "Runden" : "Songs pro Spieler"}
           choices={SONGS_PER_PLAYER}
           value={settings.songsPerPlayer}
           format={String}
           onChange={(songsPerPlayer) => onChange({ songsPerPlayer })}
         />
         <Slider
-          label={settings.mode === "buzzer" ? "Song plays for" : "Snippet length"}
+          label={settings.mode === "buzzer" ? "Song läuft" : "Länge des Ausschnitts"}
           choices={SNIPPET_SECONDS}
           value={settings.snippetSeconds}
           format={(seconds) => `${seconds} s`}
@@ -346,7 +346,7 @@ export function SetupScreen({
         />
         {withCategories && (
           <Slider
-            label="“Just a moment” plays"
+            label="„Nur ein Moment“ dauert"
             choices={SHORTEST_SECONDS}
             value={settings.shortestSeconds}
             format={(seconds) => `${seconds} s`}
@@ -366,21 +366,21 @@ export function SetupScreen({
             className={`${INPUT_CLASSES} flex-1 min-w-0 font-mono`}
           />
           <QuizButton variant="quiet" onClick={onNewSeed}>
-            New
+            Neu
           </QuizButton>
         </div>
         <p className="text-sm text-indigo-300">
-          Decides the songs, their order and the wheel. It is new for every game; the same seed with
-          the same playlist and settings gives the same game again. A seed you type is kept in the
-          page's address, so the link leads to that game.
+          Bestimmt die Songs, ihre Reihenfolge und das Rad. Er ist bei jedem Spiel neu; derselbe
+          Seed mit derselben Playlist und denselben Einstellungen ergibt wieder dasselbe Spiel. Ein
+          eingetippter Seed bleibt in der Adresse der Seite, sodass der Link zu diesem Spiel führt.
         </p>
         {playedSeed !== null && playedSeed !== seed && (
           <QuizButton variant="quiet" onClick={() => onSeedChange(playedSeed)}>
-            Play the last game again ({playedSeed})
+            Letztes Spiel noch einmal spielen ({playedSeed})
           </QuizButton>
         )}
       </Card>
-      <Card title="Play on">
+      <Card title="Wiedergabe auf">
         <DeviceSelect {...device} />
       </Card>
       {problem !== null && (
@@ -397,7 +397,7 @@ export function SetupScreen({
         disabled={!canStart || loading}
         className="text-lg"
       >
-        {loading ? "Getting the songs…" : "Start"}
+        {loading ? "Songs werden geladen…" : "Start"}
       </QuizButton>
     </form>
   );

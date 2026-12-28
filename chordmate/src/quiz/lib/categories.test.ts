@@ -216,11 +216,11 @@ describe("a game with chosen categories", () => {
 
 describe("roundLabel", () => {
   it("counts a round per go of every player", () => {
-    expect(roundLabel(0, 40, 2)).toBe("Round 1 of 20");
-    expect(roundLabel(1, 40, 2)).toBe("Round 1 of 20");
-    expect(roundLabel(2, 40, 2)).toBe("Round 2 of 20");
-    expect(roundLabel(39, 40, 2)).toBe("Round 20 of 20");
-    expect(roundLabel(4, 5, 1)).toBe("Round 5 of 5");
+    expect(roundLabel(0, 40, 2)).toBe("Runde 1 von 20");
+    expect(roundLabel(1, 40, 2)).toBe("Runde 1 von 20");
+    expect(roundLabel(2, 40, 2)).toBe("Runde 2 von 20");
+    expect(roundLabel(39, 40, 2)).toBe("Runde 20 von 20");
+    expect(roundLabel(4, 5, 1)).toBe("Runde 5 von 5");
   });
 });
 

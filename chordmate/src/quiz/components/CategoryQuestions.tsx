@@ -29,7 +29,7 @@ function Options({
 function LockIn({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
   return (
     <QuizButton variant="primary" disabled={disabled} onClick={onClick} className="text-lg">
-      Lock in
+      Festlegen
     </QuizButton>
   );
 }
@@ -88,7 +88,7 @@ export function YearQuestion({
         lengthMs={snippetLengthMs}
         onPlay={onPlaySnippet}
       />
-      <Card title="From which year?">
+      <Card title="Aus welchem Jahr?">
         <YearPicker year={year} onChange={setYear} />
       </Card>
       <LockIn disabled={year === null} onClick={() => onAnswer(year!)} />
@@ -127,7 +127,7 @@ export function ShortestQuestion({
         lengthMs={step.lengthMs}
         onPlay={() => onPlay(step.lengthMs)}
       />
-      <Card title={`Which song? Worth ${step.points} points now`} className="flex-1">
+      <Card title={`Welcher Song? Jetzt ${step.points} Punkte wert`} className="flex-1">
         <Options options={round.titleOptions} chosen={chosen} onChoose={setChosen} />
       </Card>
       {next !== undefined && (
@@ -138,7 +138,7 @@ export function ShortestQuestion({
             onPlay(next.lengthMs);
           }}
         >
-          Hear {next.lengthMs / 1000} seconds, for {next.points} points
+          {next.lengthMs / 1000} Sekunden hören, für {next.points} Punkte
         </QuizButton>
       )}
       <LockIn disabled={chosen === null} onClick={() => onAnswer(chosen!, step.points)} />
@@ -304,7 +304,7 @@ export function SortQuestion({
 
   return (
     <>
-      <Card title="Oldest at the top, newest at the bottom" className="flex-1">
+      <Card title="Ältester oben, neuester unten" className="flex-1">
         <ol
           ref={list}
           // Rows are measured from the list's top.
@@ -337,7 +337,7 @@ export function SortQuestion({
               </span>
               <QuizButton
                 variant="quiet"
-                aria-label={`Move “${round.track.title}” up`}
+                aria-label={`„${round.track.title}“ nach oben`}
                 disabled={index === 0}
                 onClick={() => setOrder(moved(order, index, index - 1))}
               >
@@ -345,7 +345,7 @@ export function SortQuestion({
               </QuizButton>
               <QuizButton
                 variant="quiet"
-                aria-label={`Move “${round.track.title}” down`}
+                aria-label={`„${round.track.title}“ nach unten`}
                 disabled={index === order.length - 1}
                 onClick={() => setOrder(moved(order, index, index + 1))}
               >
@@ -417,11 +417,11 @@ export function CoverCountdown({
           />
         </div>
         <span className="w-24 text-right font-bold tabular-nums">
-          {coverPoints(elapsedMs)} points
+          {coverPoints(elapsedMs)} Punkte
         </span>
       </div>
       <p className="text-sm text-center text-indigo-300">
-        {elapsedMs >= COVER_REVEAL_MS ? "That is all of it." : "Getting sharper…"}
+        {elapsedMs >= COVER_REVEAL_MS ? "Schärfer wird es nicht." : "Wird schärfer…"}
       </p>
     </div>
   );
@@ -457,7 +457,7 @@ export function CoverQuestion({
         <div className="shrink-0 mx-auto landscape:my-auto w-[min(100cqw,calc(100cqh_-_30rem))] landscape:w-[min(60cqw,calc(100cqh_-_5.5rem))]">
           <CoverCountdown coverUrl={coverUrl} elapsedBeforeMs={0} />
         </div>
-        <Card title="Which album? The sooner, the more points" className="flex-1">
+        <Card title="Welches Album? Je früher, desto mehr Punkte" className="flex-1">
           <BigOptions
             options={albumOptions}
             chosen={null}

@@ -32,7 +32,7 @@ export function ResultRow({
         <span className="text-xs uppercase tracking-wider text-indigo-300">{question}</span>
         <span className="break-words">
           {given}
-          {!right && <span className="text-indigo-300"> · it was {correct}</span>}
+          {!right && <span className="text-indigo-300"> · richtig war {correct}</span>}
         </span>
       </span>
     </li>
@@ -104,7 +104,7 @@ export function RevealScreen({
   return (
     <div className="flex flex-col gap-4">
       <SolutionCard round={round} />
-      <Card title={`${score.total} of ${score.max} points`}>
+      <Card title={`${score.total} von ${score.max} Punkten`}>
         <ul className="flex flex-col divide-y divide-indigo-700/50">
           <ResultRow
             question="Song"
@@ -113,13 +113,13 @@ export function RevealScreen({
             points={score.title}
           />
           <ResultRow
-            question="Artist"
+            question="Interpret"
             given={answer.artist ?? "–"}
             correct={artistLabel(track)}
             points={score.artist}
           />
           <ResultRow
-            question="Year"
+            question="Jahr"
             given={String(answer.year ?? "–")}
             correct={String(round.year)}
             points={score.year}
