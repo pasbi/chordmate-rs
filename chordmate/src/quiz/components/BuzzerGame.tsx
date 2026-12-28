@@ -20,10 +20,10 @@ import {
 } from "../lib/buzzer";
 import { useShowTurn } from "../hooks/useTurn";
 import { isAsked, type Round } from "../lib/game";
-import { playerColors, scorersOf } from "../lib/players";
+import { playerColors } from "../lib/players";
 import { SolutionCard } from "./RevealScreen";
 import { Scoreboard, type Standing } from "./Scoreboard";
-import { Celebration } from "./Celebration";
+import { QuestionShow } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
 import { BigOptions, Card, OptionButton, QuizButton } from "./ui";
 import { YearPicker } from "./YearPicker";
@@ -546,7 +546,10 @@ function BuzzerSong({
         <>
           {songNumber}
           <SolutionCard round={solved} />
-          <Celebration players={scorersOf(scores.map((score) => score.total))} replayable={false} />
+          <QuestionShow
+            asked={players.map((_, player) => player)}
+            points={scores.map((score) => score.total)}
+          />
           <SongScores players={players} scores={scores} />
           <QuizButton variant="primary" className="text-lg" onClick={() => onNext(newTotals)}>
             {roundIndex + 1 < roundCount ? "Next song" : "Show the result"}

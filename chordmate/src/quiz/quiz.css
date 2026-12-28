@@ -181,9 +181,29 @@ button {
   }
 }
 
+/* A raindrop falls from above the page to below it, a little aslant. */
+@keyframes rain-fall {
+  0% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--reach), 115vh);
+    opacity: 1;
+  }
+}
+
+.rain-drop {
+  animation-name: rain-fall;
+  animation-timing-function: linear;
+  /* It rains for a moment, not once: each drop falls a few times. */
+  animation-iteration-count: 3;
+}
+
 .confetti-piece,
 .firework-rocket,
 .firework-spark,
+.rain-drop,
 .soap-bubble {
   /* Unseen until its own start, and after its end. */
   opacity: 0;

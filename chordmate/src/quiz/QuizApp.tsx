@@ -13,7 +13,7 @@ import { RevealScreen } from "./components/RevealScreen";
 import { RoundScreen } from "./components/RoundScreen";
 import { Scoreboard, type Standing } from "./components/Scoreboard";
 import { SetupScreen } from "./components/SetupScreen";
-import { Celebration } from "./components/Celebration";
+import { Celebration, QuestionShow } from "./components/Celebration";
 import { TurnBanner } from "./components/TurnBanner";
 import { QuizButton } from "./components/ui";
 import { MIN_BUZZER_PLAYERS, type QuizSettings, useQuizSettings } from "./hooks/useQuizSettings";
@@ -506,15 +506,11 @@ export default function QuizApp() {
                 }
                 onNext={() => next(stage.game)}
               />
-              <Celebration
+              <QuestionShow
                 // A new show for every song.
                 key={stage.game.scores.length}
-                players={
-                  stage.game.scores[stage.game.scores.length - 1].total > 0
-                    ? [playerOfRound(stage.game, stage.game.scores.length - 1)]
-                    : []
-                }
-                replayable={false}
+                asked={[playerOfRound(stage.game, stage.game.scores.length - 1)]}
+                points={[stage.game.scores[stage.game.scores.length - 1].total]}
               />
               {stage.game.players.length > 1 && (
                 <Scoreboard title="Standings" standings={standingsOf(stage.game)} />
@@ -573,6 +569,7 @@ export default function QuizApp() {
               <Scoreboard title="Result" standings={stage.standings} />
               <Celebration
                 players={winnersOf(stage.standings.map((standing) => standing.points))}
+                glad
                 replayable
               />
               {playedSeed !== null && (

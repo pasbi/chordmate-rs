@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { playerColors } from "../lib/players";
+import { playerColors, scorersOf } from "../lib/players";
 
 /** What a show is made of: the players' `colors`, and emojis in place of plain shapes, if any. */
 type Look = { colors: readonly string[]; emojis: readonly string[] | null };
@@ -183,7 +183,46 @@ function Bubbles({ look }: { look: Look }) {
   ));
 }
 
-const EFFECTS = [Confetti, Fireworks, Bubbles];
+const RAIN_COUNT = 90;
+const EMOJI_RAIN_COUNT = 28;
+
+/** A raindrop, or a sad emoji, falling from above the page; emojis fall slower and sway. */
+function raindrop(index: number, look: Look) {
+  const emoji = emojiOf(look, index);
+  const shape: CSSProperties =
+    emoji === null ? { width: "3px", height: `${between(14, 30)}px`, opacity: 0.8 } : {};
+  return {
+    emoji,
+    style: {
+      left: `${between(-5, 100)}vw`,
+      ...shape,
+      ...inColor(shadeOf(look.colors, index), emoji === null, between(22, 38)),
+      animationDelay: `${between(0, 2.2)}s`,
+      animationDuration: `${emoji === null ? between(0.7, 1.2) : between(2.2, 3.4)}s`,
+      "--reach": `${emoji === null ? 4 : between(-6, 6)}vw`,
+    } as CSSProperties,
+  };
+}
+
+/** Rain over the whole page: for a question that earned nothing. */
+function Rain({ look }: { look: Look }) {
+  const [drops] = useState(() =>
+    times(look.emojis === null ? RAIN_COUNT : EMOJI_RAIN_COUNT, (index) => raindrop(index, look))
+  );
+  return drops.map(({ style, emoji }, index) => (
+    <span key={index} className="rain-drop absolute bottom-full rounded-full" style={style}>
+      {emoji}
+    </span>
+  ));
+}
+
+/** The shows for joy, and the sets of emojis they can be made of. */
+const GLAD = { effects: [Confetti, Fireworks, Bubbles], emojiSets: EMOJI_SETS };
+/** The one for a miss: rain, of drops or of what goes with a miss. */
+const SAD = {
+  effects: [Rain],
+  emojiSets: [null, ["😢", "😭", "💔", "🥀", "😿"], ["🌧️", "💧", "☔", "⛈️"]] as typeof EMOJI_SETS,
+};
 
 /** A whole number from 0 up to, but not including, `count`. */
 function anyOf(count: number) {
@@ -191,30 +230,33 @@ function anyOf(count: number) {
 }
 
 /**
- * A show over the whole page for the players with these numbers, in their colors: confetti,
- * fireworks or soap bubbles, made of plain shapes or of emojis, as chance picks; nothing for
- * nobody. With `replayable`, a button plays the next one. Decoration only: the show itself
- * takes no taps and isn't read out.
+ * A show over the whole page for the players with these numbers, in their colors; nothing for
+ * nobody. A `glad` one is confetti, fireworks or soap bubbles, a sad one rain; either is made
+ * of plain shapes or of emojis, as chance picks. With `replayable`, a button plays the next
+ * one. Decoration only: the show itself takes no taps and isn't read out.
  */
 export function Celebration({
   players,
+  glad,
   replayable,
 }: {
   players: readonly number[];
+  glad: boolean;
   replayable: boolean;
 }) {
+  const { effects, emojiSets } = glad ? GLAD : SAD;
   const [first] = useState(() => ({
-    effect: anyOf(EFFECTS.length),
-    emojis: anyOf(EMOJI_SETS.length),
+    effect: anyOf(effects.length),
+    emojis: anyOf(emojiSets.length),
   }));
   const [replays, setReplays] = useState(0);
   if (players.length === 0) {
     return null;
   }
-  const Effect = EFFECTS[(first.effect + replays) % EFFECTS.length];
+  const Effect = effects[(first.effect + replays) % effects.length];
   const look: Look = {
     colors: players.map((player) => playerColors(player).dots),
-    emojis: EMOJI_SETS[(first.emojis + replays) % EMOJI_SETS.length],
+    emojis: emojiSets[(first.emojis + replays) % emojiSets.length],
   };
   return (
     <>
@@ -235,5 +277,25 @@ export function Celebration({
         </button>
       )}
     </>
+  );
+}
+
+/**
+ * The show after a question: a glad one for whoever of the players `asked` made the most
+ * `points` with it (one number for each of them), and a sad one for all of them if nobody
+ * made any.
+ */
+export function QuestionShow({
+  asked,
+  points,
+}: {
+  asked: readonly number[];
+  points: readonly number[];
+}) {
+  const scorers = scorersOf(points).map((index) => asked[index]);
+  return scorers.length > 0 ? (
+    <Celebration players={scorers} glad replayable={false} />
+  ) : (
+    <Celebration players={asked} glad={false} replayable={false} />
   );
 }

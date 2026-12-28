@@ -40,8 +40,7 @@ import { CoverCountdown, SortQuestion } from "./CategoryQuestions";
 import { LateYearSolutionCard, SolutionCard } from "./RevealScreen";
 import { SnippetPlayer } from "./RoundScreen";
 import { Scoreboard, type Standing } from "./Scoreboard";
-import { scorersOf } from "../lib/players";
-import { Celebration } from "./Celebration";
+import { QuestionShow } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
 import { Card, QuizButton } from "./ui";
 import { Wheel } from "./Wheel";
@@ -140,7 +139,7 @@ function RoundReveal({
   return (
     <>
       {children}
-      <Celebration players={scorersOf(scores)} replayable={false} />
+      <QuestionShow asked={players.map((_, player) => player)} points={scores} />
       <Card title="This question">
         <table className="w-full">
           <tbody>

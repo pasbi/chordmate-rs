@@ -26,7 +26,7 @@ import {
 } from "./CategoryQuestions";
 import { LateYearSolutionCard, ResultRow, SolutionCard } from "./RevealScreen";
 import { Scoreboard, type Standing } from "./Scoreboard";
-import { Celebration } from "./Celebration";
+import { QuestionShow } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
 import { Card, QuizButton } from "./ui";
 import { Wheel } from "./Wheel";
@@ -418,9 +418,7 @@ export function CategoryGame({
         onNext={next}
         {...shared}
       />
-      {scoredPoints !== null && scoredPoints > 0 && (
-        <Celebration players={[player]} replayable={false} />
-      )}
+      {scoredPoints !== null && <QuestionShow asked={[player]} points={[scoredPoints]} />}
       {/* Only with a solution: a question has the screen to itself. */}
       {players.length > 1 && scored && (
         <Scoreboard title="Standings" standings={standingsOf(totals, played)} />

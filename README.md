@@ -121,7 +121,8 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
 - Each player has a color: for their buzzer, for their name when it is their
   turn alone, and for the polka dots on the page's background meanwhile. Whoever scores with
   a question gets a show in their color with its solution (confetti,
-  fireworks or soap bubbles, plain or made of emojis), and so does the winner with the result.
+  fireworks or soap bubbles, plain or made of emojis), and so does the winner with the result. A question that earns
+  nobody anything gets rain instead.
 - The year is when the song first came out, looked up at
   [MusicBrainz](https://musicbrainz.org) and kept in the database; Spotify only
   knows the date of the release a track is on, which for a remaster or a
