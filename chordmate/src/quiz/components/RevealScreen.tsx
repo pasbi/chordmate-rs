@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { type Answer, artistLabel, type Round, type RoundScore } from "../lib/game";
 import { Card, QuizButton } from "./ui";
 
@@ -39,6 +40,33 @@ export function ResultRow({
 }
 
 /** The song that was played: cover, title, artist, album and year. */
+/**
+ * The solution of a question that isn't about the year: shown at once, and the year joins it
+ * as soon as it is made sure of, so that nobody waits for a year nobody asked for.
+ */
+export function LateYearSolutionCard({
+  round,
+  settleYear,
+}: {
+  round: Round;
+  settleYear: (round: Round) => Promise<Round | null>;
+}) {
+  const [settled, setSettled] = useState<Round | null>(null);
+  useEffect(() => {
+    let canceled = false;
+    void settleYear(round).then((withYear) => {
+      if (!canceled) {
+        setSettled(withYear);
+      }
+    });
+    return () => {
+      canceled = true;
+    };
+  }, [round, settleYear]);
+  // Until then no year at all, rather than the album's, which may be a later one.
+  return <SolutionCard round={settled ?? { ...round, year: null }} />;
+}
+
 export function SolutionCard({ round }: { round: Round }) {
   const { track } = round;
   return (

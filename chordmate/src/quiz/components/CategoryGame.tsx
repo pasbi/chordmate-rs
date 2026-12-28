@@ -10,6 +10,7 @@ import {
   type CategoryRound,
   roundsOf,
   sortPoints,
+  needsYears,
   roundLabel,
   shortestSteps,
   withPlayableRound,
@@ -22,7 +23,7 @@ import {
   SortQuestion,
   YearQuestion,
 } from "./CategoryQuestions";
-import { ResultRow, SolutionCard } from "./RevealScreen";
+import { LateYearSolutionCard, ResultRow, SolutionCard } from "./RevealScreen";
 import { Scoreboard, type Standing } from "./Scoreboard";
 import { Celebration } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
@@ -121,7 +122,7 @@ function CategoryRoundScreen({
         playFromStart(planned.round, snippetLengthMs);
         break;
       case "shortest":
-        playFromStart(planned.round, 1000);
+        playFromStart(planned.round, shortestMs);
         break;
       case "sort":
       case "cover":
@@ -129,11 +130,16 @@ function CategoryRoundScreen({
     }
   };
 
-  /** Shows the solution once the years are settled; `outcomeOf` gets the songs with them. */
+  /**
+   * Shows the solution; `outcomeOf` gets the songs with their years settled, which only a
+   * question scored by years waits for.
+   */
   const reveal = async (asked: Round[], outcomeOf: (settled: Round[]) => Outcome) => {
     snippet.cancel();
-    setPhase({ name: "settling" });
-    const settled = await Promise.all(asked.map(settleYear));
+    if (needsYears(planned)) {
+      setPhase({ name: "settling" });
+    }
+    const settled = needsYears(planned) ? await Promise.all(asked.map(settleYear)) : asked;
     if (settled.some((round) => round === null)) {
       // The game was ended meanwhile.
       return;
@@ -268,7 +274,12 @@ function CategoryRoundScreen({
       const { outcome, rounds } = phase;
       return (
         <>
-          {outcome.kind === "answer" && <SolutionCard round={rounds[0]} />}
+          {outcome.kind === "answer" &&
+            (needsYears(planned) ? (
+              <SolutionCard round={rounds[0]} />
+            ) : (
+              <LateYearSolutionCard round={rounds[0]} settleYear={settleYear} />
+            ))}
           <Card title={`${outcome.points} of ${CATEGORY_POINTS} points`}>
             {outcome.kind === "answer" ? (
               <ul>

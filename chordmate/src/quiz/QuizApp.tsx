@@ -411,7 +411,7 @@ export default function QuizApp() {
         {/* A game has the whole screen, for its questions to be as large as can be. */}
         <div
           className={`relative mx-auto flex flex-col gap-4 px-4 py-6 ${
-            playing ? "max-w-5xl min-h-dvh" : "max-w-2xl"
+            playing ? "max-w-[96rem] min-h-dvh" : "max-w-2xl"
           }`}
         >
           <header className="flex items-center gap-3">

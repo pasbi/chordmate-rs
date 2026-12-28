@@ -13,6 +13,7 @@ import {
   roundsOf,
   shortestSteps,
   sortPoints,
+  needsYears,
   roundLabel,
   withPlayableRound,
 } from "../lib/categories";
@@ -36,7 +37,7 @@ import {
 } from "./BuzzerGame";
 import { OrderResult } from "./CategoryGame";
 import { CoverCountdown, SortQuestion } from "./CategoryQuestions";
-import { SolutionCard } from "./RevealScreen";
+import { LateYearSolutionCard, SolutionCard } from "./RevealScreen";
 import { SnippetPlayer } from "./RoundScreen";
 import { Scoreboard, type Standing } from "./Scoreboard";
 import { scorersOf } from "../lib/players";
@@ -355,13 +356,17 @@ function RaceRound({
     return () => clearTimeout(timeout);
   }, [phase, judging, category]);
 
-  // Once the round is decided, the solution follows as soon as the songs' years are settled.
+  // Once the round is decided, the solution follows: at once, unless the round is scored by
+  // years, which are settled first.
   useEffect(() => {
     if (phase !== "scoring") {
       return;
     }
     let canceled = false;
-    void Promise.all(roundsOf(planned).map(settleYear)).then((settled) => {
+    const settling: Promise<(Round | null)[]> = needsYears(planned)
+      ? Promise.all(roundsOf(planned).map(settleYear))
+      : Promise.resolve(roundsOf(planned));
+    void settling.then((settled) => {
       if (canceled || settled.some((song) => song === null)) {
         return;
       }
@@ -441,7 +446,7 @@ function RaceRound({
       case "cover":
         return (
           <div className="flex items-center justify-center gap-4">
-            <div className="w-[min(55vw,40dvh)]">
+            <div className="w-[min(60vw,48dvh)]">
               <CoverCountdown
                 coverUrl={round.track.coverUrl!}
                 // Sharpens on from where it stood at the last buzz.
@@ -540,7 +545,7 @@ function RaceRound({
               <OrderResult rounds={[...shown].sort((a, b) => a.year! - b.year!)} />
             </Card>
           ) : (
-            <SolutionCard round={shown[0]} />
+            <LateYearSolutionCard round={shown[0]} settleYear={settleYear} />
           )}
           <p className="text-indigo-200">
             {race.winner === null ? (

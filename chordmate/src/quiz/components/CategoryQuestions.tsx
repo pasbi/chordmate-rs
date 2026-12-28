@@ -448,9 +448,9 @@ export function CoverQuestion({
   const elapsed = () => performance.now() - (shownAt.current ?? performance.now());
   return (
     // The cover is as large as the screen allows: above the albums, or beside them on a
-    // screen wider than high.
+    // screen wider than high, where it takes all the height left under the page's head.
     <div className="flex-1 min-h-0 flex flex-col landscape:flex-row gap-4">
-      <div className="shrink-0 mx-auto w-[min(100%,55dvh)] landscape:w-[min(50%,72dvh)]">
+      <div className="shrink-0 mx-auto w-[min(100%,55dvh)] landscape:w-[min(60%,max(calc(100dvh-16rem),60dvh))]">
         <CoverCountdown coverUrl={coverUrl} elapsedBeforeMs={0} />
       </div>
       <Card title="Which album? The sooner, the more points" className="flex-1">
