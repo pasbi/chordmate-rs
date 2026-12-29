@@ -135,6 +135,27 @@ export function OptionButton({
   );
 }
 
+/** Light colors, unlike the players' strong ones, which mean a player wherever they show. */
+const CHOICE_MARK_COLORS = ["bg-yellow-300", "bg-cyan-300", "bg-lime-300", "bg-pink-300"];
+const FIRST_CHOICE_LETTER = "A".charCodeAt(0);
+
+/**
+ * A letter in a color for the choice with this number: the same wherever the choices show,
+ * so that a choice read on one page is found at a glance on the next, which lays them out
+ * anew while the time to answer runs.
+ */
+export function ChoiceMark({ index }: { index: number }) {
+  return (
+    <span
+      className={`shrink-0 grid place-items-center w-[1.6em] h-[1.6em] rounded-md font-extrabold text-indigo-950 ${
+        CHOICE_MARK_COLORS[index % CHOICE_MARK_COLORS.length]
+      }`}
+    >
+      {String.fromCharCode(FIRST_CHOICE_LETTER + index)}
+    </span>
+  );
+}
+
 /**
  * The answers of a question that has the screen to itself: they share out all the room there
  * is, in large type. Answers already chosen wrongly (`struck`) are no longer on offer.
@@ -144,24 +165,28 @@ export function BigOptions({
   chosen,
   struck,
   singleColumn,
+  lettered,
   onChoose,
 }: {
   options: readonly string[];
   chosen: string | null;
   struck: readonly string[];
+  /** With each choice's mark (see ChoiceMark), where the choices were shown before. */
+  lettered: boolean;
   /** For a narrow place, e.g. beside a picture. */
   singleColumn: boolean;
   onChoose: (option: string) => void;
 }) {
   const shape =
-    "h-full min-h-16 px-6 py-3 flex items-center rounded-2xl text-left text-xl sm:text-2xl font-semibold break-words";
+    "h-full min-h-16 px-6 py-3 flex items-center gap-4 rounded-2xl text-left text-xl sm:text-2xl font-semibold break-words";
   return (
     <div
       className={`flex-1 grid grid-cols-1 auto-rows-fr gap-3 ${singleColumn ? "" : "sm:grid-cols-2"}`}
     >
-      {options.map((option) =>
+      {options.map((option, index) =>
         struck.includes(option) ? (
           <span key={option} className={`${shape} bg-indigo-950/60 text-indigo-400 line-through`}>
+            {lettered && <ChoiceMark index={index} />}
             {option}
           </span>
         ) : (
@@ -175,6 +200,7 @@ export function BigOptions({
                 : "bg-indigo-800 hover:bg-indigo-700 text-indigo-50"
             }`}
           >
+            {lettered && <ChoiceMark index={index} />}
             {option}
           </TapButton>
         )

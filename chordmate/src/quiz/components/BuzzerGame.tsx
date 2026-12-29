@@ -25,7 +25,7 @@ import { SolutionCard } from "./RevealScreen";
 import { Scoreboard, type Standing } from "./Scoreboard";
 import { QuestionShow } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
-import { BigOptions, Card, OptionButton, QuizButton } from "./ui";
+import { BigOptions, Card, ChoiceMark, OptionButton, QuizButton } from "./ui";
 import { YearPicker } from "./YearPicker";
 
 export function PlayerName({ players, player }: { players: string[]; player: number }) {
@@ -127,16 +127,17 @@ export function ChoicesInSight({
 }) {
   return (
     <ul className={`grid gap-2 ${singleColumn ? "grid-cols-1" : "grid-cols-2"}`}>
-      {options.map((option) => (
+      {options.map((option, index) => (
         <li
           key={option}
           // Plainly not a button: an outline without a filling, unlike the pad's controls.
-          className={`px-4 py-2 rounded-lg border border-indigo-600/60 text-lg sm:text-xl leading-tight break-words ${
+          className={`flex items-center gap-3 px-4 py-2 rounded-lg border border-indigo-600/60 text-lg sm:text-xl leading-tight break-words ${
             struck.includes(option)
               ? "border-dashed text-indigo-400 line-through"
               : "text-indigo-100"
           }`}
         >
+          <ChoiceMark index={index} />
           {option}
         </li>
       ))}
@@ -321,6 +322,7 @@ export function BuzzedChoice({
         chosen={null}
         struck={struck}
         singleColumn={false}
+        lettered
         onChoose={onAnswer}
       />
     </Card>
