@@ -3,7 +3,7 @@ import { playerColors } from "../lib/players";
 import {
   BubblesFromTheMiddle,
   ConfettiBurst,
-  ConfettiFromTheRim,
+  ConfettiMaelstrom,
   Drain,
   FireworksFromTheRim,
   RainOnAPond,
@@ -25,7 +25,7 @@ const GROUPS: readonly Group[] = [
     sad: false,
     effects: [
       { name: "Konfetti aus der Mitte", Effect: ConfettiBurst },
-      { name: "Konfetti vom Rand", Effect: ConfettiFromTheRim },
+      { name: "Konfetti-Strudel", Effect: ConfettiMaelstrom },
       { name: "Feuerwerk vom Rand", Effect: FireworksFromTheRim },
       { name: "Seifenblasen aus der Mitte", Effect: BubblesFromTheMiddle },
       { name: "Ringe aus der Mitte", Effect: RingsFromTheMiddle },

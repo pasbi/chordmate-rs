@@ -91,24 +91,6 @@ export function ConfettiBurst({ look }: { look: Look }) {
   return <Pieces pieces={pieces} animation="piece-flies-out" />;
 }
 
-/** Confetti shot from all around the page toward its middle, where it goes out. */
-export function ConfettiFromTheRim({ look }: { look: Look }) {
-  const [pieces] = useState(() =>
-    times(pieceCount(look, 150, 75), (index) => {
-      const angle = between(0, FULL_TURN);
-      return flight(
-        look,
-        index,
-        placeAt(angle, BEYOND_THE_RIM, "vmax"),
-        // Past the middle or short of it, a little to the side: not all onto one spot.
-        placeAt(angle + between(-0.5, 0.5), between(-12, 30), "vmin"),
-        between(0, 1.8)
-      );
-    })
-  );
-  return <Pieces pieces={pieces} animation="piece-flies-in" />;
-}
-
 const ROCKET_COUNT = 12;
 const SPARKS_PER_ROCKET = 30;
 const EMOJI_SPARKS_PER_ROCKET = 12;
@@ -322,7 +304,7 @@ export function Twinkles({ look }: { look: Look }) {
 }
 
 /** A piece on a spiral around the middle of the page: where on it, and how far it winds. */
-function onSpiral(look: Look, index: number, delay: number, seconds: number): Piece {
+function onSpiral(look: Look, index: number, delay: number, seconds: number, turns: number): Piece {
   const piece = pieceLook(look, index);
   return {
     ...piece,
@@ -332,7 +314,7 @@ function onSpiral(look: Look, index: number, delay: number, seconds: number): Pi
       animationDuration: `${seconds}s`,
       "--angle": `${between(0, 1)}turn`,
       "--distance": `${between(45, BEYOND_THE_RIM)}vmax`,
-      "--turns": `${between(0.8, 1.4)}turn`,
+      "--turns": `${turns}turn`,
     } as CSSProperties,
   };
 }
@@ -341,17 +323,31 @@ function onSpiral(look: Look, index: number, delay: number, seconds: number): Pi
 export function Whirl({ look }: { look: Look }) {
   const [pieces] = useState(() =>
     times(pieceCount(look, 150, 75), (index) =>
-      onSpiral(look, index, between(0, 2.2), between(2.2, 3.4))
+      onSpiral(look, index, between(0, 2.2), between(2.2, 3.4), between(0.8, 1.4))
     )
   );
   return <Pieces pieces={pieces} animation="piece-whirls-out" />;
 }
 
+/**
+ * Confetti from all around the page, drawn into a maelstrom in its middle: it winds inward
+ * ever faster and smaller, as if into the distance.
+ */
+export function ConfettiMaelstrom({ look }: { look: Look }) {
+  const [pieces] = useState(() =>
+    times(pieceCount(look, 220, 100), (index) =>
+      onSpiral(look, index, between(0, 2.5), between(3, 4.5), between(1.6, 2.6))
+    )
+  );
+  return <Pieces pieces={pieces} animation="piece-drains" />;
+}
+
 /** For a miss: everything on the page goes down the drain in its middle. */
 export function Drain({ look }: { look: Look }) {
   const [pieces] = useState(() =>
-    times(pieceCount(look, 110, 45), (index) =>
-      onSpiral(look, index, between(0, 1.6), between(2.4, 3.6))
+    // Slow enough to make out what is going down, and many, coming for a while.
+    times(pieceCount(look, 220, 110), (index) =>
+      onSpiral(look, index, between(0, 3.5), between(5, 7), between(0.8, 1.4))
     )
   );
   return <Pieces pieces={pieces} animation="piece-drains" />;

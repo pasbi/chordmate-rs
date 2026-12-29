@@ -398,20 +398,26 @@ button {
     transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--distance)) scale(1);
     opacity: 0;
   }
-  15% {
+  10% {
     opacity: 1;
   }
-  90% {
+  /* Most of the way at nearly full size, to be made out; small only close to the middle. */
+  65% {
+    transform: translate(-50%, -50%) rotate(calc(var(--angle) + var(--turns) * 0.55))
+      translateX(calc(var(--distance) * 0.3)) scale(0.85);
+    opacity: 1;
+  }
+  92% {
     opacity: 1;
   }
   100% {
     transform: translate(-50%, -50%) rotate(calc(var(--angle) + var(--turns))) translateX(0)
-      scale(0.1);
+      scale(0.05);
     opacity: 0;
   }
 }
 
 .piece-drains {
   animation-name: drain;
-  animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  animation-timing-function: linear;
 }
