@@ -20,6 +20,40 @@ button {
    and not as a Tailwind class, which the rule above would override. */
 .buzzer {
   touch-action: none;
+  cursor: pointer;
+  /* It stands out of the page, to be pressed: lit from its far edge, with a darker rim along
+     its near one and a shadow under it. */
+  box-shadow:
+    inset 0 0.3rem 0 rgb(255 255 255 / 0.3),
+    inset 0 -0.7rem 0 rgb(0 0 0 / 0.28),
+    0 0.6rem 1.2rem rgb(0 0 0 / 0.5);
+  transition:
+    transform 80ms,
+    box-shadow 80ms,
+    filter 80ms;
+}
+
+/* Only where a pointer hovers: on a touch screen the last buzzer touched would stay lit. */
+@media (hover: hover) {
+  .buzzer:hover:enabled {
+    filter: brightness(1.15);
+  }
+}
+
+/* Pressed down: nearer to the page, its rim and its shadow nearly gone. */
+.buzzer:active:enabled {
+  transform: translateY(0.35rem);
+  filter: brightness(0.92);
+  box-shadow:
+    inset 0 0.15rem 0 rgb(255 255 255 / 0.2),
+    inset 0 -0.2rem 0 rgb(0 0 0 / 0.28),
+    0 0.15rem 0.4rem rgb(0 0 0 / 0.5);
+}
+
+/* Out for this round: flat, nothing to press. */
+.buzzer:disabled {
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
 /* The bar that fills while a snippet plays; its duration is set inline. */
