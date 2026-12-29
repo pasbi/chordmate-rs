@@ -73,7 +73,11 @@ export function SolutionCard({ round }: { round: Round }) {
     <Card title={null}>
       <div className="flex items-center gap-4">
         {track.coverUrl !== null && (
-          <img src={track.coverUrl} alt="" className="w-28 h-28 rounded-xl shrink-0 object-cover" />
+          <img
+            src={track.coverUrl}
+            alt=""
+            className="w-28 h-28 rounded-xl shrink-0 object-contain"
+          />
         )}
         <div className="flex flex-col min-w-0">
           <span className="text-2xl font-bold break-words">{track.title}</span>

@@ -17,6 +17,7 @@ import { Celebration, QuestionShow } from "./components/Celebration";
 import { TurnBanner } from "./components/TurnBanner";
 import { QuizButton } from "./components/ui";
 import { useFitToScreen } from "./hooks/useFitToScreen";
+import { useFullScreen } from "./hooks/useFullScreen";
 import { MIN_BUZZER_PLAYERS, type QuizSettings, useQuizSettings } from "./hooks/useQuizSettings";
 import { useSnippet } from "./hooks/useSnippet";
 import { TurnContext } from "./hooks/useTurn";
@@ -210,6 +211,30 @@ function TurnDots({ color, shown }: { color: string; shown: boolean }) {
   );
 }
 
+/** Corners pointing outward for "fill the screen", inward for "leave full screen". */
+function FullScreenIcon({ active }: { active: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="w-5 h-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path
+        d={
+          active
+            ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"
+            : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
+        }
+      />
+    </svg>
+  );
+}
+
 export default function QuizApp() {
   const { settings, setSettings } = useQuizSettings();
   const { accessToken, status: accessTokenStatus } = useAccessToken();
@@ -400,6 +425,7 @@ export default function QuizApp() {
           Math.max(stage.game.scores.length - (stage.kind === "reveal" ? 1 : 0), 0)
         )
       : null;
+  const fullScreen = useFullScreen();
   const fitted = useFitToScreen<HTMLDivElement, HTMLDivElement>(stage.kind !== "setup");
   const turn = inGame ? classicTurn : playing ? reportedTurn : null;
   // The dots keep their color while they fade out after a turn.
@@ -432,6 +458,16 @@ export default function QuizApp() {
             <h1 className="flex-1 text-2xl font-extrabold tracking-tight">
               <span className="text-fuchsia-400">♪</span> Song-Quiz
             </h1>
+            {fullScreen.supported && (
+              <QuizButton
+                variant="quiet"
+                aria-label={fullScreen.active ? "Vollbild verlassen" : "Vollbild"}
+                aria-pressed={fullScreen.active}
+                onClick={fullScreen.toggle}
+              >
+                <FullScreenIcon active={fullScreen.active} />
+              </QuizButton>
+            )}
             {inGame && (
               <>
                 <span className="text-indigo-200 tabular-nums">

@@ -408,7 +408,7 @@ export function CoverCountdown({
         <img
           src={coverUrl}
           alt=""
-          className="w-full h-full object-cover scale-110"
+          className="w-full h-full object-contain"
           style={animation("cover-reveal", COVER_SHARPENING)}
         />
       </div>

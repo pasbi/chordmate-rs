@@ -38,9 +38,13 @@ button {
     /* A share of the cover's width (its box is a container), so that a large cover starts
        out as unrecognizable as a small one. */
     filter: blur(14cqw);
+    /* A blur fades out toward a picture's edges; larger than its box, the blurred cover fills
+       it. As the blur goes, so does the enlargement: the sharp cover shows all of itself. */
+    scale: 1.1;
   }
   to {
     filter: blur(0);
+    scale: 1;
   }
 }
 
