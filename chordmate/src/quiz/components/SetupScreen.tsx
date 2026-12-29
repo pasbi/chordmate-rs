@@ -341,7 +341,7 @@ export function SetupScreen({
           label={settings.mode === "buzzer" ? "Song läuft" : "Länge des Ausschnitts"}
           choices={SNIPPET_SECONDS}
           value={settings.snippetSeconds}
-          format={(seconds) => `${seconds} s`}
+          format={(seconds) => `${seconds.toLocaleString("de")} s`}
           onChange={(snippetSeconds) => onChange({ snippetSeconds })}
         />
         {withCategories && (
@@ -349,7 +349,7 @@ export function SetupScreen({
             label="„Nur ein Moment“ dauert"
             choices={SHORTEST_SECONDS}
             value={settings.shortestSeconds}
-            format={(seconds) => `${seconds} s`}
+            format={(seconds) => `${seconds.toLocaleString("de")} s`}
             onChange={(shortestSeconds) => onChange({ shortestSeconds })}
           />
         )}

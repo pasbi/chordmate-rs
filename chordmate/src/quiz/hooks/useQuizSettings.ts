@@ -3,9 +3,18 @@ import { BONUS_RULES, type BonusRule } from "../lib/buzzer";
 import { CATEGORIES, type Category } from "../lib/categories";
 import type { PlaylistSummary } from "../lib/playlist";
 
-export const SNIPPET_SECONDS = [5, 10, 20, 30] as const;
+/** The numbers from `from` to `to`, `step` apart. */
+function steps(from: number, to: number, step: number) {
+  return Array.from(
+    { length: Math.round((to - from) / step) + 1 },
+    (_, index) => from + index * step
+  );
+}
+
+// Many small steps: a slider with a few far apart seems stuck until it is dragged a long way.
+export const SNIPPET_SECONDS: readonly number[] = steps(5, 30, 1);
 /** How much is heard at first in the category "Just a moment" (see lib/categories.ts). */
-export const SHORTEST_SECONDS = [1, 2, 3, 5] as const;
+export const SHORTEST_SECONDS: readonly number[] = steps(1, 5, 0.5);
 export const MAX_PLAYERS = 8;
 export const MAX_SONGS_PER_PLAYER = 20;
 /**
