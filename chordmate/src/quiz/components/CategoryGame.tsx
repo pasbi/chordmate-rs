@@ -29,7 +29,7 @@ import { Scoreboard, type Standing } from "./Scoreboard";
 import { QuestionShow } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
 import { Card, QuizButton } from "./ui";
-import { Wheel } from "./Wheel";
+import { Wheel, WheelStage } from "./Wheel";
 
 /** What a round came to: the answer given and the right one, or the songs as they were ordered. */
 type Outcome =
@@ -278,23 +278,29 @@ function CategoryRoundScreen({
     case "spin":
     case "spun":
       return (
-        <>
-          <Wheel
-            segments={categories.map((id) => ({ id, label: CATEGORY_INFO[id].onWheel }))}
-            target={planned.category}
-            onSettled={() => setPhase({ name: "spun" })}
-          />
-          {phase.name === "spun" && (
-            <>
-              <Card title={info.name}>
-                <p className="text-lg">{info.description}</p>
-              </Card>
-              <QuizButton variant="primary" className="text-lg" onClick={begin}>
-                Los
-              </QuizButton>
-            </>
-          )}
-        </>
+        <WheelStage
+          wheel={
+            <Wheel
+              segments={categories.map((id) => ({ id, label: CATEGORY_INFO[id].onWheel }))}
+              target={planned.category}
+              onSettled={() => setPhase({ name: "spun" })}
+            />
+          }
+          aside={
+            phase.name === "spun" ? (
+              <>
+                <Card title={info.name}>
+                  <p className="text-lg">{info.description}</p>
+                </Card>
+                <QuizButton variant="primary" className="text-lg" onClick={begin}>
+                  Los
+                </QuizButton>
+              </>
+            ) : (
+              <p className="text-center text-2xl sm:text-3xl font-bold">Dreh das Rad</p>
+            )
+          }
+        />
       );
     case "question":
       return question();

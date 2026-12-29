@@ -33,6 +33,7 @@ import {
   ChoicesForBothSides,
   ChoicesInSight,
   FacingPlayer,
+  SolutionForBothSides,
   ListeningStrip,
   PlayerName,
   Points,
@@ -45,7 +46,7 @@ import { Scoreboard, type Standing } from "./Scoreboard";
 import { QuestionShow } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
 import { Card, QuizButton } from "./ui";
-import { Wheel } from "./Wheel";
+import { Wheel, WheelStage } from "./Wheel";
 import { YearPicker } from "./YearPicker";
 
 /** With less than this left of a song after a wrong answer, it isn't resumed. */
@@ -87,30 +88,35 @@ function SpinFirst({
   const [spun, setSpun] = useState(false);
   const info = CATEGORY_INFO[planned.category];
   return (
-    <>
-      <p className="text-center text-2xl sm:text-3xl font-bold">Dreht das Rad</p>
-      <Wheel
-        segments={categories.map((id) => ({ id, label: CATEGORY_INFO[id].onWheel }))}
-        target={planned.category}
-        onSettled={() => setSpun(true)}
-      />
-      {spun && (
-        <>
-          <Card title={info.name}>
-            <p className="text-lg">{info.buzzerDescription}</p>
-            {planned.category !== "year" && (
-              <p className="text-sm text-indigo-300">
-                Eine falsche Antwort kostet {-WRONG_ANSWER_POINTS} Punkte, und du bist raus für
-                diese Frage.
-              </p>
-            )}
-          </Card>
-          <QuizButton variant="primary" className="text-lg" onClick={onGo}>
-            {planned.category === "year" ? "Song abspielen" : "Finger auf die Buzzer – los"}
-          </QuizButton>
-        </>
-      )}
-    </>
+    <WheelStage
+      wheel={
+        <Wheel
+          segments={categories.map((id) => ({ id, label: CATEGORY_INFO[id].onWheel }))}
+          target={planned.category}
+          onSettled={() => setSpun(true)}
+        />
+      }
+      aside={
+        spun ? (
+          <>
+            <Card title={info.name}>
+              <p className="text-lg">{info.buzzerDescription}</p>
+              {planned.category !== "year" && (
+                <p className="text-sm text-indigo-300">
+                  Eine falsche Antwort kostet {-WRONG_ANSWER_POINTS} Punkte, und du bist raus für
+                  diese Frage.
+                </p>
+              )}
+            </Card>
+            <QuizButton variant="primary" className="text-lg" onClick={onGo}>
+              {planned.category === "year" ? "Song abspielen" : "Finger auf die Buzzer – los"}
+            </QuizButton>
+          </>
+        ) : (
+          <p className="text-center text-2xl sm:text-3xl font-bold">Dreht das Rad</p>
+        )
+      }
+    />
   );
 }
 
@@ -140,31 +146,38 @@ function RoundReveal({
   }));
   return (
     <>
-      {children}
       <QuestionShow asked={players.map((_, player) => player)} points={scores} />
-      <Card title="Diese Frage">
-        <table className="w-full">
-          <tbody>
-            {scores.map((score, player) => (
-              <tr key={player} className="border-t first:border-t-0 border-indigo-700/50">
-                <td className="py-2">
-                  <PlayerName players={players} player={player} />
-                  {guesses?.[player] != null && (
-                    <span className="ml-2 text-sm text-indigo-300 tabular-nums">
-                      Tipp: {guesses[player]}
-                    </span>
-                  )}
-                </td>
-                <Points points={score} />
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
-      <QuizButton variant="primary" className="text-lg" onClick={() => onNext(scores)}>
-        {nextLabel}
-      </QuizButton>
-      <Scoreboard title="Zwischenstand" standings={standings} />
+      <SolutionForBothSides
+        playerCount={players.length}
+        solution={children}
+        points={
+          <Card title="Diese Frage">
+            <table className="w-full">
+              <tbody>
+                {scores.map((score, player) => (
+                  <tr key={player} className="border-t first:border-t-0 border-indigo-700/50">
+                    <td className="py-2">
+                      <PlayerName players={players} player={player} />
+                      {guesses?.[player] != null && (
+                        <span className="ml-2 text-sm text-indigo-300 tabular-nums">
+                          Tipp: {guesses[player]}
+                        </span>
+                      )}
+                    </td>
+                    <Points points={score} />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        }
+        next={
+          <QuizButton variant="primary" className="text-lg" onClick={() => onNext(scores)}>
+            {nextLabel}
+          </QuizButton>
+        }
+        standings={<Scoreboard title="Zwischenstand" standings={standings} />}
+      />
     </>
   );
 }
@@ -530,8 +543,8 @@ function RaceRound({
       );
     case "wrong":
       return (
-        <>
-          <Card title="Wrong">
+        <FacingPlayer player={race.buzzer!} playerCount={players.length}>
+          <Card title="Falsch">
             <p className="text-xl">
               {signed(WRONG_ANSWER_POINTS)} für {buzzerName()} – raus für diese Runde.
             </p>
@@ -539,7 +552,7 @@ function RaceRound({
           <QuizButton variant="primary" className="text-lg" onClick={goOn}>
             Weiter
           </QuizButton>
-        </>
+        </FacingPlayer>
       );
     case "scoring":
       return <p className="text-xl">Das Jahr wird geprüft…</p>;

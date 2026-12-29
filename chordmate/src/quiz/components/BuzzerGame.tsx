@@ -237,6 +237,53 @@ export function FacingPlayer({
   );
 }
 
+/**
+ * What everyone reads once a question is over. With players on both sides of the table it is
+ * there twice, once turned around, each time in columns side by side so that both fit the page.
+ */
+export function SolutionForBothSides({
+  playerCount,
+  solution,
+  points,
+  next,
+  standings,
+}: {
+  playerCount: number;
+  solution: React.ReactNode;
+  /** What the question earned each player. */
+  points: React.ReactNode;
+  /** The button that goes on. */
+  next: React.ReactNode;
+  standings: React.ReactNode;
+}) {
+  if (!sitsOpposite(playerCount - 1, playerCount)) {
+    return (
+      <>
+        {solution}
+        {points}
+        {next}
+        {standings}
+      </>
+    );
+  }
+  const side = (
+    <div className="grid grid-cols-3 items-start gap-3">
+      <div className="flex flex-col gap-3">
+        {solution}
+        {next}
+      </div>
+      {points}
+      {standings}
+    </div>
+  );
+  return (
+    <div className="flex-1 flex flex-col justify-between gap-4">
+      <div className="rotate-180">{side}</div>
+      {side}
+    </div>
+  );
+}
+
 /** A bar that fills over the time someone has for their answer. */
 export function AnswerTimer({ timeMs }: { timeMs: number }) {
   return (
@@ -544,7 +591,7 @@ function BuzzerSong({
       );
     case "wrong":
       return (
-        <>
+        <FacingPlayer player={state.buzzer!} playerCount={players.length}>
           {songNumber}
           <Card title="Falsch">
             <p className="text-xl">
@@ -564,7 +611,7 @@ function BuzzerSong({
           >
             {canResume(state) ? "Weiterhören" : "Weiter"}
           </QuizButton>
-        </>
+        </FacingPlayer>
       );
     case "bonus":
       return (
@@ -602,16 +649,21 @@ function BuzzerSong({
       return (
         <>
           {songNumber}
-          <SolutionCard round={solved} />
           <QuestionShow
             asked={players.map((_, player) => player)}
             points={scores.map((score) => score.total)}
           />
-          <SongScores players={players} scores={scores} />
-          <QuizButton variant="primary" className="text-lg" onClick={() => onNext(newTotals)}>
-            {roundIndex + 1 < roundCount ? "Nächster Song" : "Ergebnis zeigen"}
-          </QuizButton>
-          <Scoreboard title="Zwischenstand" standings={standings} />
+          <SolutionForBothSides
+            playerCount={players.length}
+            solution={<SolutionCard round={solved} />}
+            points={<SongScores players={players} scores={scores} />}
+            next={
+              <QuizButton variant="primary" className="text-lg" onClick={() => onNext(newTotals)}>
+                {roundIndex + 1 < roundCount ? "Nächster Song" : "Ergebnis zeigen"}
+              </QuizButton>
+            }
+            standings={<Scoreboard title="Zwischenstand" standings={standings} />}
+          />
         </>
       );
     }

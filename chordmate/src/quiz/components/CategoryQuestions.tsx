@@ -219,7 +219,10 @@ export function SortQuestion({
 
   const yInList = (clientY: number, turned: boolean) => {
     const box = list.current!.getBoundingClientRect();
-    return turned ? box.bottom - clientY : clientY - box.top;
+    // A page drawn smaller to fit the screen (see useFitToScreen) is measured on the screen
+    // here, but laid out in its own, larger measure, which the rows' places are in.
+    const drawnSize = box.height / list.current!.offsetHeight || 1;
+    return (turned ? box.bottom - clientY : clientY - box.top) / drawnSize;
   };
   /** Keeps the dragged row under the pointer, wherever the order has it laid out. */
   const followPointer = (row: HTMLElement) => {

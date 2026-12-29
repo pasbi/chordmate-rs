@@ -16,6 +16,7 @@ import { SetupScreen } from "./components/SetupScreen";
 import { Celebration, QuestionShow } from "./components/Celebration";
 import { TurnBanner } from "./components/TurnBanner";
 import { QuizButton } from "./components/ui";
+import { useFitToScreen } from "./hooks/useFitToScreen";
 import { MIN_BUZZER_PLAYERS, type QuizSettings, useQuizSettings } from "./hooks/useQuizSettings";
 import { useSnippet } from "./hooks/useSnippet";
 import { TurnContext } from "./hooks/useTurn";
@@ -399,6 +400,7 @@ export default function QuizApp() {
           Math.max(stage.game.scores.length - (stage.kind === "reveal" ? 1 : 0), 0)
         )
       : null;
+  const fitted = useFitToScreen<HTMLDivElement, HTMLDivElement>(stage.kind !== "setup");
   const turn = inGame ? classicTurn : playing ? reportedTurn : null;
   // The dots keep their color while they fade out after a turn.
   if (turn !== null && turn !== dottedTurn) {
@@ -412,11 +414,16 @@ export default function QuizApp() {
       {/* The page itself never scrolls: this box is as large as what the browser shows and
           scrolls within itself, and only if what it holds is taller. A page that scrolls makes a
           phone's browser slide its address bar in and out, which shifts the game under the
-          fingers and turns taps into scrolling. */}
-      <div className="fixed inset-0 overflow-y-auto overscroll-none bg-indigo-950 text-indigo-50">
+          fingers and turns taps into scrolling. Only the setup page is meant to be taller: a
+          page of the game is drawn smaller until it fits (see useFitToScreen). */}
+      <div
+        ref={fitted.box}
+        className="fixed inset-0 overflow-y-auto overscroll-none bg-indigo-950 text-indigo-50"
+      >
         <TurnDots color={playerColors(dottedTurn).dots} shown={turn !== null} />
         {/* A game has the whole screen, for its questions to be as large as can be. */}
         <div
+          ref={fitted.content}
           className={`relative mx-auto flex flex-col gap-4 px-4 py-6 ${
             playing ? "max-w-[96rem] min-h-full" : "max-w-4xl"
           }`}

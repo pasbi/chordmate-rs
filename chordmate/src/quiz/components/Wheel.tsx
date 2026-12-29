@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { TapButton } from "./ui";
 
 const SEGMENT_COLORS = [
@@ -50,6 +50,27 @@ function Rim() {
 }
 
 /**
+ * The wheel with what belongs to it (`aside`): what to do with it, then what it landed on.
+ * The wheel takes the room the rest leaves, so that the page stays within the screen when the
+ * result appears: beside the wheel on a wide screen, below it on an upright one.
+ */
+export function WheelStage({ wheel, aside }: { wheel: ReactNode; aside: ReactNode }) {
+  return (
+    <div className="flex-1 min-h-0 flex flex-col landscape:flex-row gap-4">
+      {/* The room the rest leaves, and in it a box of just that size, by which the wheel is
+          sized. The room itself can't be that box: its height comes from the rows around it,
+          which a browser doesn't count as a size to measure by. */}
+      <div className="relative flex-1 min-w-0 min-h-48">
+        <div className="absolute inset-0 grid place-items-center [container-type:size]">
+          {wheel}
+        </div>
+      </div>
+      <div className="flex flex-col justify-center gap-4 landscape:w-2/5">{aside}</div>
+    </div>
+  );
+}
+
+/**
  * A wheel of fortune. Where it stops is decided beforehand (`target`), so that the game can
  * prepare its rounds; the spin only shows it.
  */
@@ -89,7 +110,7 @@ export function Wheel<T extends string>({
   const rotation = phase === "idle" ? 0 : 360 * (quick ? QUICK_TURNS : TURNS) - restAt;
   const settled = phase === "settled";
   return (
-    <div className="relative mx-auto w-[min(100%,60dvh)] aspect-square">
+    <div className="relative w-[min(100cqw,100cqh)] aspect-square">
       <svg viewBox="-114 -114 228 228" className="w-full h-full drop-shadow-2xl">
         <defs>
           <radialGradient id="wheel-shine">
