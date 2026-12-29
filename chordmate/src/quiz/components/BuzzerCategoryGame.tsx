@@ -73,7 +73,6 @@ type RoundProps = {
   nextLabel: string;
   /** With every player's points from this round. */
   onNext: (scores: number[]) => void;
-  onEnd: () => void;
 };
 
 /** The wheel, which anyone may spin, and what its category asks of everyone. */
@@ -250,7 +249,6 @@ function RaceRound({
   settleYear,
   nextLabel,
   onNext,
-  onEnd,
 }: RoundProps) {
   const [race, dispatch] = useReducer(raceReducer, players.length, newRace);
   const [started, setStarted] = useState(false);
@@ -470,16 +468,19 @@ function RaceRound({
             <div className="flex-1 min-w-0 rotate-180">
               <ChoicesInSight options={choice!.options} struck={race.struck} singleColumn />
             </div>
-            <div className="shrink-0 w-[min(40vw,48dvh)]">
+            <div className="shrink-0 w-[min(40vw,48dvh)] flex flex-col gap-2">
+              {/* Flat and as wide as the cover, over it: out of the way of the choices. */}
+              <QuizButton variant="quiet" className="min-h-9! text-sm" onClick={skip}>
+                Keiner weiß es – überspringen
+              </QuizButton>
               <CoverCountdown
                 coverUrl={round.track.coverUrl!}
                 // Sharpens on from where it stood at the last buzz.
                 elapsedBeforeMs={race.elapsedMs}
               />
             </div>
-            <div className="flex-1 min-w-0 flex flex-col gap-2">
+            <div className="flex-1 min-w-0">
               <ChoicesInSight options={choice!.options} struck={race.struck} singleColumn />
-              <SkipButton onSkip={skip} />
             </div>
           </div>
         );
@@ -507,7 +508,7 @@ function RaceRound({
   switch (phase) {
     case "racing":
       return (
-        <BuzzerRows players={players} lockedOut={race.lockedOut} onBuzz={buzz} onEnd={onEnd}>
+        <BuzzerRows players={players} lockedOut={race.lockedOut} onBuzz={buzz}>
           {choice === null || category === "cover" ? (
             middle()
           ) : (

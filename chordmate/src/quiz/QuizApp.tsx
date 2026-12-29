@@ -577,7 +577,6 @@ export default function QuizApp() {
               snippet={snippet}
               settleYear={settleYear}
               onDone={finish}
-              onEnd={endGame}
             />
           )}
 
@@ -594,7 +593,6 @@ export default function QuizApp() {
               settleYear={settleYear}
               yearKnown={yearKnown}
               onDone={finish}
-              onEnd={endGame}
             />
           )}
 

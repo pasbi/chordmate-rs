@@ -72,13 +72,11 @@ export function BuzzerRows({
   players,
   lockedOut,
   onBuzz,
-  onEnd,
   children,
 }: {
   players: string[];
   lockedOut: number[];
   onBuzz: (player: number) => void;
-  onEnd: () => void;
   children: React.ReactNode;
 }) {
   const bottomCount = nearSideCount(players.length);
@@ -100,12 +98,9 @@ export function BuzzerRows({
       <div className="flex-1 min-h-20 flex gap-3 rotate-180">
         {row(bottomCount, players.length)}
       </div>
-      <div className="flex items-center gap-3 px-2">
-        <div className="flex-1 min-w-0">{children}</div>
-        <QuizButton variant="quiet" aria-label="Spiel beenden" onClick={onEnd}>
-          ✕
-        </QuizButton>
-      </div>
+      {/* No way out of the game here: it would sit among the buzzers, to be hit by mistake.
+          The pages between the questions have one. */}
+      <div className="px-2">{children}</div>
       <div className="flex-1 min-h-20 flex gap-3">{row(0, bottomCount)}</div>
     </div>
   );
@@ -459,7 +454,6 @@ type SongProps = {
   /** The round with its year made sure of; null if the game ended meanwhile. */
   settleYear: (round: Round) => Promise<Round | null>;
   onNext: (totals: number[]) => void;
-  onEnd: () => void;
 };
 
 /** One song of a buzzer game, from "ready?" to its solution. */
@@ -475,7 +469,6 @@ function BuzzerSong({
   snippet,
   settleYear,
   onNext,
-  onEnd,
 }: SongProps) {
   const [state, dispatch] = useReducer(buzzerReducer, null, () =>
     newBuzzerRound(round, roundIndex, listenMs, bonusRule, totals)
@@ -575,7 +568,7 @@ function BuzzerSong({
       );
     case "listening":
       return (
-        <BuzzerRows players={players} lockedOut={state.lockedOut} onBuzz={buzz} onEnd={onEnd}>
+        <BuzzerRows players={players} lockedOut={state.lockedOut} onBuzz={buzz}>
           <ChoicesForBothSides options={round.titleOptions} struck={state.struckTitles}>
             <ListeningStrip
               snippet={snippet}
