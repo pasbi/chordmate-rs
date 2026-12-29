@@ -424,7 +424,9 @@ export function CategoryGame({
         onNext={next}
         {...shared}
       />
-      {scoredPoints !== null && <QuestionShow asked={[player]} points={[scoredPoints]} />}
+      {scoredPoints !== null && (
+        <QuestionShow asked={[player]} points={[scoredPoints]} fromEverySide={false} />
+      )}
       {/* Only with a solution: a question has the screen to itself. */}
       {players.length > 1 && scored && (
         <Scoreboard title="Zwischenstand" standings={standingsOf(totals, played)} />

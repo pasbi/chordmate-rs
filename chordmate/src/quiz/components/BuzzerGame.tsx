@@ -652,6 +652,7 @@ function BuzzerSong({
           <QuestionShow
             asked={players.map((_, player) => player)}
             points={scores.map((score) => score.total)}
+            fromEverySide={players.length > 1}
           />
           <SolutionForBothSides
             playerCount={players.length}

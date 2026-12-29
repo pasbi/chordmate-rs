@@ -128,8 +128,10 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
   nobody anything gets rain instead.
 - Never a scrolling page in a game: a page too tall for the screen is drawn
   smaller until it fits. A button in the page's head fills the whole screen.
-- `/quiz?effekte` plays every show at a tap, to compare them: the ones in the
-  game and ones that look alike from every side of the table.
+- With buzzers, players sit on both sides of the tablet, so only shows that
+  look alike from every side are played (from the middle outward, from the rim
+  inward, or in place); a game played in turns also has those with an up and a
+  down. `/quiz?effekte` plays every show at a tap.
 - The year is when the song first came out, looked up at
   [MusicBrainz](https://musicbrainz.org) and kept in the database; Spotify only
   knows the date of the release a track is on, which for a remaster or a

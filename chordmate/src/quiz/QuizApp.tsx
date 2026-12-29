@@ -558,6 +558,8 @@ export default function QuizApp() {
                 key={stage.game.scores.length}
                 asked={[playerOfRound(stage.game, stage.game.scores.length - 1)]}
                 points={[stage.game.scores[stage.game.scores.length - 1].total]}
+                // The tablet is handed to whoever's turn it is.
+                fromEverySide={false}
               />
               {stage.game.players.length > 1 && (
                 <Scoreboard title="Zwischenstand" standings={standingsOf(stage.game)} />
@@ -617,6 +619,8 @@ export default function QuizApp() {
               <Celebration
                 players={winnersOf(stage.standings.map((standing) => standing.points))}
                 glad
+                // Only buzzers have players on both sides of the tablet.
+                fromEverySide={settings.mode === "buzzer" && stage.standings.length > 1}
                 replayable
               />
               {playedSeed !== null && (

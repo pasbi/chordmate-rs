@@ -1,6 +1,18 @@
 import { useState, type CSSProperties } from "react";
 import { playerColors, scorersOf } from "../lib/players";
 import {
+  BubblesFromTheMiddle,
+  ConfettiBurst,
+  ConfettiFromTheRim,
+  ConfettiMaelstrom,
+  Drain,
+  FireworksFromTheRim,
+  RainOnAPond,
+  RingsFromTheMiddle,
+  Twinkles,
+  Whirl,
+} from "./AllSidesEffects";
+import {
   between,
   emojiOf,
   EMOJI_SETS,
@@ -188,11 +200,28 @@ export function Rain({ look }: { look: Look }) {
   ));
 }
 
-/** The shows for joy, and the sets of emojis they can be made of. */
-const GLAD = { effects: [Confetti, Fireworks, Bubbles], emojiSets: EMOJI_SETS };
-/** The one for a miss: rain, of drops or of what goes with a miss. */
+/**
+ * The shows for joy and those for a miss. Some have an up and a down (confetti falls, bubbles
+ * rise), which is the wrong way round for a player sitting opposite; the others look alike
+ * from every side of the table (see AllSidesEffects.tsx).
+ */
+const GLAD = {
+  withUpAndDown: [Confetti, Fireworks, Bubbles],
+  alikeFromEverySide: [
+    ConfettiBurst,
+    ConfettiFromTheRim,
+    ConfettiMaelstrom,
+    FireworksFromTheRim,
+    BubblesFromTheMiddle,
+    RingsFromTheMiddle,
+    Twinkles,
+    Whirl,
+  ],
+  emojiSets: EMOJI_SETS,
+};
 const SAD = {
-  effects: [Rain],
+  withUpAndDown: [Rain],
+  alikeFromEverySide: [RainOnAPond, Drain],
   emojiSets: SAD_EMOJI_SETS,
 };
 
@@ -205,18 +234,23 @@ function anyOf(count: number) {
  * A show over the whole page for the players with these numbers, in their colors; nothing for
  * nobody. A `glad` one is confetti, fireworks or soap bubbles, a sad one rain; either is made
  * of plain shapes or of emojis, as chance picks. With `replayable`, a button plays the next
- * one. Decoration only: the show itself takes no taps and isn't read out.
+ * one. With players on both sides of the table (`fromEverySide`) only shows that look alike
+ * from every side are played; else any. Decoration only: the show itself takes no taps and
+ * isn't read out.
  */
 export function Celebration({
   players,
   glad,
+  fromEverySide,
   replayable,
 }: {
   players: readonly number[];
   glad: boolean;
+  fromEverySide: boolean;
   replayable: boolean;
 }) {
-  const { effects, emojiSets } = glad ? GLAD : SAD;
+  const { withUpAndDown, alikeFromEverySide, emojiSets } = glad ? GLAD : SAD;
+  const effects = fromEverySide ? alikeFromEverySide : [...withUpAndDown, ...alikeFromEverySide];
   const [first] = useState(() => ({
     effect: anyOf(effects.length),
     emojis: anyOf(emojiSets.length),
@@ -260,14 +294,16 @@ export function Celebration({
 export function QuestionShow({
   asked,
   points,
+  fromEverySide,
 }: {
   asked: readonly number[];
   points: readonly number[];
+  fromEverySide: boolean;
 }) {
   const scorers = scorersOf(points).map((index) => asked[index]);
   return scorers.length > 0 ? (
-    <Celebration players={scorers} glad replayable={false} />
+    <Celebration players={scorers} glad fromEverySide={fromEverySide} replayable={false} />
   ) : (
-    <Celebration players={asked} glad={false} replayable={false} />
+    <Celebration players={asked} glad={false} fromEverySide={fromEverySide} replayable={false} />
   );
 }

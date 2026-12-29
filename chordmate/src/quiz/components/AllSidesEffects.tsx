@@ -91,6 +91,24 @@ export function ConfettiBurst({ look }: { look: Look }) {
   return <Pieces pieces={pieces} animation="piece-flies-out" />;
 }
 
+/** Confetti shot from all around the page toward its middle, where it goes out. */
+export function ConfettiFromTheRim({ look }: { look: Look }) {
+  const [pieces] = useState(() =>
+    times(pieceCount(look, 150, 75), (index) => {
+      const angle = between(0, FULL_TURN);
+      return flight(
+        look,
+        index,
+        placeAt(angle, BEYOND_THE_RIM, "vmax"),
+        // Past the middle or short of it, a little to the side: not all onto one spot.
+        placeAt(angle + between(-0.5, 0.5), between(-12, 30), "vmin"),
+        between(0, 1.8)
+      );
+    })
+  );
+  return <Pieces pieces={pieces} animation="piece-flies-in" />;
+}
+
 const ROCKET_COUNT = 12;
 const SPARKS_PER_ROCKET = 30;
 const EMOJI_SPARKS_PER_ROCKET = 12;
@@ -336,7 +354,14 @@ export function Whirl({ look }: { look: Look }) {
 export function ConfettiMaelstrom({ look }: { look: Look }) {
   const [pieces] = useState(() =>
     times(pieceCount(look, 220, 100), (index) =>
-      onSpiral(look, index, between(0, 2.5), between(3, 4.5), between(1.6, 2.6))
+      // Emojis take their time, to be made out on their way.
+      onSpiral(
+        look,
+        index,
+        between(0, 2.5),
+        look.emojis === null ? between(3, 4.5) : between(5.5, 7.5),
+        between(1.6, 2.6)
+      )
     )
   );
   return <Pieces pieces={pieces} animation="piece-drains" />;

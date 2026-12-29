@@ -3,6 +3,7 @@ import { playerColors } from "../lib/players";
 import {
   BubblesFromTheMiddle,
   ConfettiBurst,
+  ConfettiFromTheRim,
   ConfettiMaelstrom,
   Drain,
   FireworksFromTheRim,
@@ -25,6 +26,7 @@ const GROUPS: readonly Group[] = [
     sad: false,
     effects: [
       { name: "Konfetti aus der Mitte", Effect: ConfettiBurst },
+      { name: "Konfetti vom Rand", Effect: ConfettiFromTheRim },
       { name: "Konfetti-Strudel", Effect: ConfettiMaelstrom },
       { name: "Feuerwerk vom Rand", Effect: FireworksFromTheRim },
       { name: "Seifenblasen aus der Mitte", Effect: BubblesFromTheMiddle },
@@ -42,7 +44,7 @@ const GROUPS: readonly Group[] = [
     ],
   },
   {
-    title: "Bisher – Freude",
+    title: "Mit oben und unten – Freude",
     sad: false,
     effects: [
       { name: "Konfetti", Effect: Confetti },
@@ -50,7 +52,7 @@ const GROUPS: readonly Group[] = [
       { name: "Seifenblasen", Effect: Bubbles },
     ],
   },
-  { title: "Bisher – Pech", sad: true, effects: [{ name: "Regen", Effect: Rain }] },
+  { title: "Mit oben und unten – Pech", sad: true, effects: [{ name: "Regen", Effect: Rain }] },
 ];
 
 const MAX_PLAYERS = 4;
@@ -86,7 +88,8 @@ function Choice({
 
 /**
  * Every show of the quiz, to be played at a tap and compared: those that look alike from
- * every side of the table and those that have an up and a down. Not part of a game; opened
+ * every side of the table and those that have an up and a down (see Celebration.tsx for
+ * which a game plays). Not part of a game; opened
  * with `?effekte` in the quiz's address.
  */
 export function EffectGallery() {

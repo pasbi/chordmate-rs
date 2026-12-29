@@ -146,7 +146,11 @@ function RoundReveal({
   }));
   return (
     <>
-      <QuestionShow asked={players.map((_, player) => player)} points={scores} />
+      <QuestionShow
+        asked={players.map((_, player) => player)}
+        points={scores}
+        fromEverySide={players.length > 1}
+      />
       <SolutionForBothSides
         playerCount={players.length}
         solution={children}
