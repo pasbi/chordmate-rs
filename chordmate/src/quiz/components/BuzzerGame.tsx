@@ -130,10 +130,11 @@ export function ChoicesInSight({
       {options.map((option) => (
         <li
           key={option}
-          className={`px-4 py-2 rounded-xl text-lg sm:text-xl font-semibold leading-tight break-words ${
+          // Plainly not a button: an outline without a filling, unlike the pad's controls.
+          className={`px-4 py-2 rounded-lg border border-indigo-600/60 text-lg sm:text-xl leading-tight break-words ${
             struck.includes(option)
-              ? "bg-indigo-950/60 text-indigo-400 line-through"
-              : "bg-indigo-800 text-indigo-50"
+              ? "border-dashed text-indigo-400 line-through"
+              : "text-indigo-100"
           }`}
         >
           {option}
