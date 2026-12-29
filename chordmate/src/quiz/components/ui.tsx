@@ -24,30 +24,53 @@ function releasedOn(button: HTMLElement, event: PointerEvent) {
   return under !== null && button.contains(under);
 }
 
+/** A click made without a pointer, by the keyboard, says that it has no clicks before it. */
+const KEYBOARD_CLICK_DETAIL = 0;
+
 /**
  * A button that takes a finger's tap from the finger itself (`onTap` on its release) instead
  * of waiting for the browser's click. A browser makes a click only out of a single finger's
  * tap: while anyone else touches the tablet, such as a hand resting on it or a finger still on
  * a buzzer, a tap gives no click and a plain button seems dead. Mouse and keyboard still come
  * as clicks.
+ *
+ * A tap is a touch that both began and ended on the button. A buzzer reacts to a finger's
+ * touching down and the answers then appear where the buzzer was: that finger's lifting ends
+ * on an answer without having begun there, and must not choose it.
  */
 export function TapButton({
   onTap,
   ...props
 }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & { onTap: () => void }) {
   const tappedAt = useRef(-Infinity);
+  // The pointer that went down on the button and hasn't been dealt with yet, by its id.
+  const pressedBy = useRef<number | null>(null);
   return (
     <button
       type="button"
       {...props}
+      onPointerDown={(event) => {
+        pressedBy.current = event.pointerId;
+      }}
+      onPointerCancel={() => {
+        pressedBy.current = null;
+      }}
       onPointerUp={(event) => {
-        if (event.pointerType !== "mouse" && releasedOn(event.currentTarget, event)) {
+        const beganHere = pressedBy.current === event.pointerId;
+        if (event.pointerType === "mouse") {
+          // A mouse's click follows and is taken then.
+          return;
+        }
+        pressedBy.current = null;
+        if (beganHere && releasedOn(event.currentTarget, event)) {
           tappedAt.current = event.timeStamp;
           onTap();
         }
       }}
       onClick={(event) => {
-        if (event.timeStamp - tappedAt.current > SAME_TAP_MS) {
+        const beganHere = pressedBy.current !== null || event.detail === KEYBOARD_CLICK_DETAIL;
+        pressedBy.current = null;
+        if (beganHere && event.timeStamp - tappedAt.current > SAME_TAP_MS) {
           onTap();
         }
       }}
