@@ -54,9 +54,9 @@ function Buzzer({
       disabled={lockedOut}
       // Reacts to the touch itself rather than to its release, as a buzzer should.
       onPointerDown={onBuzz}
-      // .buzzer (quiz.css): a button that stands out of the page and goes down under a finger,
-      // and on which a finger never scrolls or pans, so the browser never takes the touch away.
-      className={`buzzer flex-1 min-w-0 h-full rounded-3xl text-2xl font-extrabold text-white break-words disabled:opacity-25 ${color}`}
+      // .buzzer (quiz.css): it brightens under a pointer and shrinks a little when pressed, and
+      // a finger on it never scrolls or pans, so the browser never takes the touch away.
+      className={`buzzer flex-1 min-w-0 h-full rounded-3xl text-2xl font-extrabold text-white break-words shadow-lg disabled:opacity-25 ${color}`}
     >
       {name}
       {lockedOut && <span className="block text-sm font-medium">raus für diesen Song</span>}
