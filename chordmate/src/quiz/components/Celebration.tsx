@@ -1,43 +1,15 @@
 import { useState, type CSSProperties } from "react";
 import { playerColors, scorersOf } from "../lib/players";
-
-/** What a show is made of: the players' `colors`, and emojis in place of plain shapes, if any. */
-type Look = { colors: readonly string[]; emojis: readonly string[] | null };
-
-/** The plain look, and the sets of emojis a show can use instead of plain shapes. */
-const EMOJI_SETS: readonly (readonly string[] | null)[] = [
-  null,
-  ["🎵", "🎶", "🎸", "🎤", "🥁", "🎷", "🎺", "🎹"],
-  ["🎉", "🎊", "🥳", "🎈", "🍾", "🪩"],
-  ["⭐", "🌟", "✨", "💫"],
-];
-
-/** A number between `from` and `to`. */
-function between(from: number, to: number) {
-  return from + Math.random() * (to - from);
-}
-
-/** `count` things, each made from its number. */
-function times<T>(count: number, make: (index: number) => T): T[] {
-  return Array.from({ length: count }, (_, index) => make(index));
-}
-
-/** One of `colors`, or a lighter shade of it. */
-function shadeOf(colors: readonly string[], index: number) {
-  return `color-mix(in srgb, ${colors[index % colors.length]}, white ${Math.round(between(0, 45))}%)`;
-}
-
-/** The look's emoji for the piece with this number; null for a plain shape. */
-function emojiOf({ emojis }: Look, index: number) {
-  return emojis === null ? null : emojis[index % emojis.length];
-}
-
-/** How a piece shows in its color: filled with it as a plain shape, glowing in it as an emoji. */
-function inColor(color: string, plain: boolean, emojiSize: number): CSSProperties {
-  return plain
-    ? { background: color }
-    : { fontSize: `${emojiSize}px`, lineHeight: 1, filter: `drop-shadow(0 0 5px ${color})` };
-}
+import {
+  between,
+  emojiOf,
+  EMOJI_SETS,
+  SAD_EMOJI_SETS,
+  inColor,
+  type Look,
+  shadeOf,
+  times,
+} from "./effectParts";
 
 const CONFETTI_COUNT = 140;
 const EMOJI_CONFETTI_COUNT = 70;
@@ -66,7 +38,7 @@ function confettiPiece(index: number, look: Look) {
 }
 
 /** Confetti cannons in the bottom corners, fired once. */
-function Confetti({ look }: { look: Look }) {
+export function Confetti({ look }: { look: Look }) {
   const [pieces] = useState(() =>
     times(look.emojis === null ? CONFETTI_COUNT : EMOJI_CONFETTI_COUNT, (index) =>
       confettiPiece(index, look)
@@ -128,7 +100,7 @@ function rocket(index: number, look: Look) {
 }
 
 /** Rockets that rise one after the other and burst into sparks. */
-function Fireworks({ look }: { look: Look }) {
+export function Fireworks({ look }: { look: Look }) {
   const [rockets] = useState(() => times(ROCKET_COUNT, (index) => rocket(index, look)));
   return rockets.map(({ place, trail, sparks }, index) => (
     <span key={index} className="absolute" style={place}>
@@ -170,7 +142,7 @@ function bubble(index: number, look: Look) {
 }
 
 /** Soap bubbles rising all over the page, each with its emoji inside if the look has any. */
-function Bubbles({ look }: { look: Look }) {
+export function Bubbles({ look }: { look: Look }) {
   const [bubbles] = useState(() => times(BUBBLE_COUNT, (index) => bubble(index, look)));
   return bubbles.map(({ style, emoji }, index) => (
     <span
@@ -205,7 +177,7 @@ function raindrop(index: number, look: Look) {
 }
 
 /** Rain over the whole page: for a question that earned nothing. */
-function Rain({ look }: { look: Look }) {
+export function Rain({ look }: { look: Look }) {
   const [drops] = useState(() =>
     times(look.emojis === null ? RAIN_COUNT : EMOJI_RAIN_COUNT, (index) => raindrop(index, look))
   );
@@ -221,7 +193,7 @@ const GLAD = { effects: [Confetti, Fireworks, Bubbles], emojiSets: EMOJI_SETS };
 /** The one for a miss: rain, of drops or of what goes with a miss. */
 const SAD = {
   effects: [Rain],
-  emojiSets: [null, ["😢", "😭", "💔", "🥀", "😿"], ["🌧️", "💧", "☔", "⛈️"]] as typeof EMOJI_SETS,
+  emojiSets: SAD_EMOJI_SETS,
 };
 
 /** A whole number from 0 up to, but not including, `count`. */

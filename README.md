@@ -126,6 +126,10 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
   a question gets a show in their color with its solution (confetti,
   fireworks or soap bubbles, plain or made of emojis), and so does the winner with the result. A question that earns
   nobody anything gets rain instead.
+- Never a scrolling page in a game: a page too tall for the screen is drawn
+  smaller until it fits. A button in the page's head fills the whole screen.
+- `/quiz?effekte` plays every show at a tap, to compare them: the ones in the
+  game and ones that look alike from every side of the table.
 - The year is when the song first came out, looked up at
   [MusicBrainz](https://musicbrainz.org) and kept in the database; Spotify only
   knows the date of the release a track is on, which for a remaster or a

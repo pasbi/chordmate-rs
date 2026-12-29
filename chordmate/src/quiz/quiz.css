@@ -248,3 +248,170 @@ button {
     display: none;
   }
 }
+
+/* Shows that look alike from every side of the table (components/AllSidesEffects.tsx): their
+   pieces are placed by their middle and move between places given from the page's middle. */
+.all-sides-piece {
+  /* Unseen until its own start, and after its end. */
+  opacity: 0;
+  animation-fill-mode: forwards;
+}
+
+/* A piece flies in a straight line from one place to another, turning, and goes out. */
+@keyframes piece-flight {
+  0% {
+    transform: translate(-50%, -50%) translate(var(--from-x), var(--from-y)) rotate(0turn);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--to-x), var(--to-y)) rotate(var(--turns));
+    opacity: 0;
+  }
+}
+
+/* Thrown from the middle: fast at first. */
+.piece-flies-out {
+  animation-name: piece-flight;
+  animation-timing-function: cubic-bezier(0.15, 0.6, 0.4, 1);
+}
+
+/* Shot in from the rim: it slows as it arrives. */
+.piece-flies-in {
+  animation-name: piece-flight;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+}
+
+/* A firework's spark, like a thrown piece, but it shrinks as it goes out. */
+@keyframes spark-flight {
+  0% {
+    transform: translate(-50%, -50%) translate(0, 0) rotate(0turn) scale(1.2);
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--to-x), var(--to-y)) rotate(var(--turns))
+      scale(0.5);
+    opacity: 0;
+  }
+}
+
+.spark-flies-out {
+  animation-name: spark-flight;
+  animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
+}
+
+/* A bubble grows as it drifts away, and bursts at the end of its way. */
+@keyframes bubble-drift {
+  0% {
+    transform: translate(-50%, -50%) translate(var(--from-x), var(--from-y)) rotate(var(--tilt))
+      scale(0.2);
+    opacity: 0.9;
+  }
+  94% {
+    transform: translate(-50%, -50%) translate(var(--to-x), var(--to-y)) rotate(var(--tilt))
+      scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--to-x), var(--to-y)) rotate(var(--tilt))
+      scale(1.5);
+    opacity: 0;
+  }
+}
+
+.bubble-drifts {
+  animation-name: bubble-drift;
+  animation-timing-function: cubic-bezier(0.3, 0.5, 0.6, 1);
+}
+
+/* A ring spreads from nothing to its full size and fades on the way. */
+@keyframes ring-spread {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+.ring-spreads {
+  animation-name: ring-spread;
+  animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+}
+
+/* A star lights up where it is, turning a little, and goes out. */
+@keyframes twinkle {
+  0% {
+    transform: translate(-50%, -50%) rotate(var(--tilt)) scale(0);
+    opacity: 0;
+  }
+  40% {
+    transform: translate(-50%, -50%) rotate(calc(var(--tilt) + 0.1turn)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(calc(var(--tilt) + 0.25turn)) scale(0);
+    opacity: 0;
+  }
+}
+
+.twinkles {
+  animation-name: twinkle;
+  animation-timing-function: ease-in-out;
+}
+
+.four-point-star {
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+}
+
+/* A piece winds out of the page's middle on a spiral, and off the page. */
+@keyframes whirl-out {
+  0% {
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(0) scale(0.3);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(calc(var(--angle) + var(--turns)))
+      translateX(var(--distance)) scale(1);
+    opacity: 0;
+  }
+}
+
+.piece-whirls-out {
+  animation-name: whirl-out;
+  animation-timing-function: cubic-bezier(0.3, 0.2, 0.7, 0.8);
+}
+
+/* The other way: from all over the page down the drain in its middle, ever smaller. */
+@keyframes drain {
+  0% {
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--distance)) scale(1);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(calc(var(--angle) + var(--turns))) translateX(0)
+      scale(0.1);
+    opacity: 0;
+  }
+}
+
+.piece-drains {
+  animation-name: drain;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+}
