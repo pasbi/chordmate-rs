@@ -299,6 +299,9 @@ export function AnswerTimer({ timeMs }: { timeMs: number }) {
 }
 
 /** What the player who buzzed chooses from, against the clock; wrong choices are struck. */
+/** How long the answers take no touch after a buzz: longer than a bounce, shorter than reading. */
+const ANSWERS_ARMED_AFTER_MS = 600;
+
 export function BuzzedChoice({
   title,
   prompt,
@@ -313,6 +316,14 @@ export function BuzzedChoice({
   struck: string[];
   onAnswer: (option: string) => void;
 }) {
+  // The answers appear under the finger that just buzzed. A finger that bounces, or comes
+  // down a second time in the heat of it, would choose one unread: for a moment they take
+  // no touch at all, and one begun in that moment doesn't count after it either.
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setArmed(true), ANSWERS_ARMED_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <Card title={title} className="flex-1">
       {prompt}
@@ -323,6 +334,7 @@ export function BuzzedChoice({
         struck={struck}
         singleColumn={false}
         lettered
+        disabled={!armed}
         onChoose={onAnswer}
       />
     </Card>

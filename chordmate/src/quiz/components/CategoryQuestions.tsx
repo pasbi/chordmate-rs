@@ -24,6 +24,7 @@ function Options({
   return (
     <BigOptions
       lettered={false}
+      disabled={false}
       options={options}
       chosen={chosen}
       struck={[]}
@@ -470,6 +471,7 @@ export function CoverQuestion({
         <Card title="Welches Album? Je früher, desto mehr Punkte" className="flex-1">
           <BigOptions
             lettered={false}
+            disabled={false}
             options={albumOptions}
             chosen={null}
             struck={[]}

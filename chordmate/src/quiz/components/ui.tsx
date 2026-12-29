@@ -50,7 +50,9 @@ export function TapButton({
       type="button"
       {...props}
       onPointerDown={(event) => {
-        pressedBy.current = event.pointerId;
+        // Browsers differ in what they tell a disabled button; none of it counts here, so
+        // that a touch begun while the button was disabled is no tap once it is enabled.
+        pressedBy.current = props.disabled ? null : event.pointerId;
       }}
       onPointerCancel={() => {
         pressedBy.current = null;
@@ -62,7 +64,7 @@ export function TapButton({
           return;
         }
         pressedBy.current = null;
-        if (beganHere && releasedOn(event.currentTarget, event)) {
+        if (beganHere && !props.disabled && releasedOn(event.currentTarget, event)) {
           tappedAt.current = event.timeStamp;
           onTap();
         }
@@ -70,7 +72,7 @@ export function TapButton({
       onClick={(event) => {
         const beganHere = pressedBy.current !== null || event.detail === KEYBOARD_CLICK_DETAIL;
         pressedBy.current = null;
-        if (beganHere && event.timeStamp - tappedAt.current > SAME_TAP_MS) {
+        if (beganHere && !props.disabled && event.timeStamp - tappedAt.current > SAME_TAP_MS) {
           onTap();
         }
       }}
@@ -166,6 +168,7 @@ export function BigOptions({
   struck,
   singleColumn,
   lettered,
+  disabled,
   onChoose,
 }: {
   options: readonly string[];
@@ -173,6 +176,8 @@ export function BigOptions({
   struck: readonly string[];
   /** With each choice's mark (see ChoiceMark), where the choices were shown before. */
   lettered: boolean;
+  /** Not to be chosen from yet; they look the same, for the moment that this lasts. */
+  disabled: boolean;
   /** For a narrow place, e.g. beside a picture. */
   singleColumn: boolean;
   onChoose: (option: string) => void;
@@ -193,6 +198,7 @@ export function BigOptions({
           <TapButton
             key={option}
             aria-pressed={option === chosen}
+            disabled={disabled}
             onTap={() => onChoose(option)}
             className={`${shape} transition-colors ${FOCUS} ${
               option === chosen
