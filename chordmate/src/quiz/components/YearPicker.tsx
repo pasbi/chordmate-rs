@@ -1,3 +1,5 @@
+import { TapButton } from "./ui";
+
 const EARLIEST_YEAR = 1950;
 /** Where the buttons and the slider start from while no year is chosen. */
 const STARTING_YEAR = 1990;
@@ -22,14 +24,13 @@ export function YearPicker({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-center gap-2">
         {STEPS.map((step) => (
-          <button
+          <TapButton
             key={step}
-            type="button"
-            onClick={() => onChange(clamp(shown + step, latest))}
+            onTap={() => onChange(clamp(shown + step, latest))}
             className={`min-w-14 min-h-12 rounded-xl bg-indigo-800 hover:bg-indigo-700 font-semibold tabular-nums ${step > 0 ? "order-last" : ""}`}
           >
             {step > 0 ? `+${step}` : `−${-step}`}
-          </button>
+          </TapButton>
         ))}
         <output
           className={`w-28 text-center text-4xl font-bold tabular-nums ${year === null ? "text-indigo-400" : "text-white"}`}

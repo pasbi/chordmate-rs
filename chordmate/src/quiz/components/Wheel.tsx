@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TapButton } from "./ui";
 
 const SEGMENT_COLORS = [
   "fill-rose-500",
@@ -158,16 +159,15 @@ export function Wheel<T extends string>({
         <path d="M2 2h20L12 28z" className="fill-amber-300 stroke-amber-600" strokeWidth="1.5" />
       </svg>
       {/* The whole wheel is the button: there is nothing else to tap on it. */}
-      <button
-        type="button"
+      <TapButton
         disabled={phase !== "idle"}
-        onClick={() => setPhase("spinning")}
+        onTap={() => setPhase("spinning")}
         className="absolute inset-0 grid place-items-center rounded-full text-xl font-extrabold text-amber-950 disabled:text-amber-950/50 enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fuchsia-300"
       >
         <span className={`inline-block ${phase === "idle" ? "wheel-spin-invite" : ""}`}>
           Drehen
         </span>
-      </button>
+      </TapButton>
     </div>
   );
 }

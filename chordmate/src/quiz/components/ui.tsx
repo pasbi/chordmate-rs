@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useRef, type ButtonHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300";
@@ -6,8 +6,9 @@ const FOCUS =
 export const INPUT_CLASSES =
   "min-h-12 px-4 rounded-xl bg-indigo-950 ring-1 ring-indigo-600 text-indigo-50 placeholder:text-indigo-400 focus:outline-2 focus:outline-fuchsia-300";
 
-type QuizButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type QuizButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & {
   variant: "primary" | "quiet";
+  onClick?: () => void;
 };
 
 const VARIANT_CLASSES: Record<QuizButtonProps["variant"], string> = {
@@ -15,13 +16,52 @@ const VARIANT_CLASSES: Record<QuizButtonProps["variant"], string> = {
   quiet: "bg-indigo-800 hover:bg-indigo-700 text-indigo-50",
 };
 
-export function QuizButton({ variant, className = "", ...props }: QuizButtonProps) {
+/** A click that follows a tap this soon is the same tap, told a second time. */
+const SAME_TAP_MS = 700;
+
+function releasedOn(button: HTMLElement, event: PointerEvent) {
+  const under = document.elementFromPoint(event.clientX, event.clientY);
+  return under !== null && button.contains(under);
+}
+
+/**
+ * A button that takes a finger's tap from the finger itself (`onTap` on its release) instead
+ * of waiting for the browser's click. A browser makes a click only out of a single finger's
+ * tap: while anyone else touches the tablet, such as a hand resting on it or a finger still on
+ * a buzzer, a tap gives no click and a plain button seems dead. Mouse and keyboard still come
+ * as clicks.
+ */
+export function TapButton({
+  onTap,
+  ...props
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & { onTap: () => void }) {
+  const tappedAt = useRef(-Infinity);
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center min-h-12 px-5 rounded-full font-semibold transition-colors disabled:bg-indigo-900! disabled:text-indigo-400! disabled:shadow-none disabled:cursor-not-allowed ${FOCUS} ${VARIANT_CLASSES[variant]} ${className}`}
       {...props}
+      onPointerUp={(event) => {
+        if (event.pointerType !== "mouse" && releasedOn(event.currentTarget, event)) {
+          tappedAt.current = event.timeStamp;
+          onTap();
+        }
+      }}
+      onClick={(event) => {
+        if (event.timeStamp - tappedAt.current > SAME_TAP_MS) {
+          onTap();
+        }
+      }}
     />
+  );
+}
+
+export function QuizButton({ variant, className = "", onClick, ...props }: QuizButtonProps) {
+  const classes = `inline-flex items-center justify-center min-h-12 px-5 rounded-full font-semibold transition-colors disabled:bg-indigo-900! disabled:text-indigo-400! disabled:shadow-none disabled:cursor-not-allowed ${FOCUS} ${VARIANT_CLASSES[variant]} ${className}`;
+  // A button without `onClick` submits its form, which only a click does.
+  return onClick === undefined ? (
+    <button type="button" className={classes} {...props} />
+  ) : (
+    <TapButton className={classes} onTap={onClick} {...props} />
   );
 }
 
@@ -58,10 +98,9 @@ export function OptionButton({
   onSelect: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <TapButton
       aria-pressed={selected}
-      onClick={onSelect}
+      onTap={onSelect}
       className={`min-h-14 px-4 py-2 rounded-xl text-left font-medium break-words transition-colors ${FOCUS} ${
         selected
           ? "bg-fuchsia-500 text-white ring-2 ring-fuchsia-200"
@@ -69,7 +108,7 @@ export function OptionButton({
       }`}
     >
       {label}
-    </button>
+    </TapButton>
   );
 }
 
@@ -103,11 +142,10 @@ export function BigOptions({
             {option}
           </span>
         ) : (
-          <button
+          <TapButton
             key={option}
-            type="button"
             aria-pressed={option === chosen}
-            onClick={() => onChoose(option)}
+            onTap={() => onChoose(option)}
             className={`${shape} transition-colors ${FOCUS} ${
               option === chosen
                 ? "bg-fuchsia-500 text-white ring-2 ring-fuchsia-200"
@@ -115,7 +153,7 @@ export function BigOptions({
             }`}
           >
             {option}
-          </button>
+          </TapButton>
         )
       )}
     </div>
