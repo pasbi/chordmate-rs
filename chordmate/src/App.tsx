@@ -8,6 +8,7 @@ import Help from "./components/Help";
 import SongDetail from "./components/SongDetail";
 import ImportSong from "./components/ImportSong";
 import NavBar from "./components/NavBar";
+import NotFound from "./components/NotFound";
 import { NavBarSlotContext } from "./components/navBarSlot";
 import { IMPORT_PATH } from "./lib/songImport";
 
@@ -46,6 +47,7 @@ const router = createBrowserRouter([
       { path: "/songs", element: <SongsManager /> },
       { path: "/songs/:id", element: <SongDetail /> },
       { path: IMPORT_PATH, element: <ImportSong /> },
+      { path: "*", element: <NotFound /> },
     ],
   },
 ]);
