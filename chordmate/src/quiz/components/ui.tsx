@@ -1,4 +1,5 @@
 import { useRef, type ButtonHTMLAttributes, type PointerEvent, type ReactNode } from "react";
+import { choiceParts } from "../lib/categories";
 
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300";
@@ -158,6 +159,32 @@ export function ChoiceMark({ index }: { index: number }) {
   );
 }
 
+/** From this many letters on, a choice's main part is set smaller, to stay within its box. */
+const LONG_CHOICE_LENGTH = 38;
+
+/**
+ * A choice's text, kept within its box however long it is: an album's artist on a line of its
+ * own in smaller type, a long text smaller, and what still doesn't fit cut off with an
+ * ellipsis instead of running out of the box.
+ */
+export function ChoiceText({ text }: { text: string }) {
+  const { main, detail } = choiceParts(text);
+  return (
+    <span className="min-w-0 flex flex-col gap-0.5">
+      <span
+        className={`line-clamp-2 break-words ${main.length >= LONG_CHOICE_LENGTH ? "text-[0.8em]" : ""}`}
+      >
+        {main}
+      </span>
+      {detail !== null && (
+        <span className="line-clamp-1 break-words text-[0.7em] font-normal opacity-80">
+          {detail}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /**
  * The answers of a question that has the screen to itself: they share out all the room there
  * is, in large type. Answers already chosen wrongly (`struck`) are no longer on offer.
@@ -176,14 +203,14 @@ export function BigOptions({
   struck: readonly string[];
   /** With each choice's mark (see ChoiceMark), where the choices were shown before. */
   lettered: boolean;
-  /** Not to be chosen from yet; they look the same, for the moment that this lasts. */
+  /** Not to be chosen from yet, and dimmed to show it. */
   disabled: boolean;
   /** For a narrow place, e.g. beside a picture. */
   singleColumn: boolean;
   onChoose: (option: string) => void;
 }) {
   const shape =
-    "h-full min-h-16 px-6 py-3 flex items-center gap-4 rounded-2xl text-left text-xl sm:text-2xl font-semibold break-words";
+    "h-full min-h-16 min-w-0 px-6 py-3 flex items-center gap-4 overflow-hidden rounded-2xl text-left text-xl sm:text-2xl font-semibold break-words";
   return (
     <div
       className={`flex-1 grid grid-cols-1 auto-rows-fr gap-3 ${singleColumn ? "" : "sm:grid-cols-2"}`}
@@ -192,7 +219,7 @@ export function BigOptions({
         struck.includes(option) ? (
           <span key={option} className={`${shape} bg-indigo-950/60 text-indigo-400 line-through`}>
             {lettered && <ChoiceMark index={index} />}
-            {option}
+            <ChoiceText text={option} />
           </span>
         ) : (
           <TapButton
@@ -200,14 +227,15 @@ export function BigOptions({
             aria-pressed={option === chosen}
             disabled={disabled}
             onTap={() => onChoose(option)}
-            className={`${shape} transition-colors ${FOCUS} ${
+            // Dimmed while they take no touch, so that it shows when they do.
+            className={`${shape} transition-[color,background-color,opacity] disabled:opacity-40 disabled:cursor-not-allowed ${FOCUS} ${
               option === chosen
                 ? "bg-fuchsia-500 text-white ring-2 ring-fuchsia-200"
-                : "bg-indigo-800 hover:bg-indigo-700 text-indigo-50"
+                : "bg-indigo-800 enabled:hover:bg-indigo-700 text-indigo-50"
             }`}
           >
             {lettered && <ChoiceMark index={index} />}
-            {option}
+            <ChoiceText text={option} />
           </TapButton>
         )
       )}

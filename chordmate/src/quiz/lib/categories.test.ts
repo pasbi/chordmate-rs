@@ -3,6 +3,7 @@ import {
   albumLabel,
   availableCategories,
   CATEGORIES,
+  choiceParts,
   coverPoints,
   moved,
   needsYears,
@@ -238,5 +239,14 @@ describe("wrongPairs", () => {
     // One of six pairs is wrong: five sixths of ten points, rounded.
     expect(wrongPairs([1970, 1999, 1985, 2005])).toHaveLength(1);
     expect(sortPoints([1970, 1999, 1985, 2005])).toBe(8);
+  });
+});
+
+describe("choiceParts", () => {
+  it("takes a choice without a detail whole", () => {
+    expect(choiceParts("Africa")).toEqual({ main: "Africa", detail: null });
+  });
+  it("splits an album from its artist at the last separator", () => {
+    expect(choiceParts("A · B · Toto")).toEqual({ main: "A · B", detail: "Toto" });
   });
 });

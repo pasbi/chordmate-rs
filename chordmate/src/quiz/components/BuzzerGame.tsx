@@ -25,7 +25,7 @@ import { SolutionCard } from "./RevealScreen";
 import { Scoreboard, type Standing } from "./Scoreboard";
 import { QuestionShow } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
-import { BigOptions, Card, ChoiceMark, OptionButton, QuizButton } from "./ui";
+import { BigOptions, Card, ChoiceMark, ChoiceText, OptionButton, QuizButton } from "./ui";
 import { YearPicker } from "./YearPicker";
 
 export function PlayerName({ players, player }: { players: string[]; player: number }) {
@@ -131,14 +131,14 @@ export function ChoicesInSight({
         <li
           key={option}
           // Plainly not a button: an outline without a filling, unlike the pad's controls.
-          className={`flex items-center gap-3 px-4 py-2 rounded-lg border border-indigo-600/60 text-lg sm:text-xl leading-tight break-words ${
+          className={`min-w-0 flex items-center gap-3 px-4 py-2 rounded-lg border border-indigo-600/60 text-lg sm:text-xl leading-tight break-words ${
             struck.includes(option)
               ? "border-dashed text-indigo-400 line-through"
               : "text-indigo-100"
           }`}
         >
           <ChoiceMark index={index} />
-          {option}
+          <ChoiceText text={option} />
         </li>
       ))}
     </ul>

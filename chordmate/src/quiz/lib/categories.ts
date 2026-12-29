@@ -144,8 +144,20 @@ export function moved<T>(list: readonly T[], from: number, to: number): T[] {
 }
 
 /** An album as an answer to choose: its name and whose it is. */
+/** Between a choice's main part and what tells it apart from others like it, as in "Album · Artist". */
+export const CHOICE_DETAIL_SEPARATOR = " · ";
+
 export function albumLabel(track: QuizTrack) {
-  return `${track.album} · ${artistLabel(track)}`;
+  return `${track.album}${CHOICE_DETAIL_SEPARATOR}${artistLabel(track)}`;
+}
+
+/** A choice's main part and its detail, which is null if it has none. */
+export function choiceParts(choice: string) {
+  // The last one: an artist's name is less likely to hold the separator than an album's.
+  const cut = choice.lastIndexOf(CHOICE_DETAIL_SEPARATOR);
+  return cut < 0
+    ? { main: choice, detail: null }
+    : { main: choice.slice(0, cut), detail: choice.slice(cut + CHOICE_DETAIL_SEPARATOR.length) };
 }
 
 function hasCover(track: QuizTrack) {
