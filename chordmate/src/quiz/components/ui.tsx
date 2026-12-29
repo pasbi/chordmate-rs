@@ -1,5 +1,6 @@
 import { useRef, type ButtonHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import { choiceParts } from "../lib/categories";
+import { useShrinkToFit } from "../hooks/useShrinkToFit";
 
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300";
@@ -159,27 +160,18 @@ export function ChoiceMark({ index }: { index: number }) {
   );
 }
 
-/** From this many letters on, a choice's main part is set smaller, to stay within its box. */
-const LONG_CHOICE_LENGTH = 38;
-
 /**
  * A choice's text, kept within its box however long it is: an album's artist on a line of its
- * own in smaller type, a long text smaller, and what still doesn't fit cut off with an
- * ellipsis instead of running out of the box.
+ * own in smaller type, and all of it set smaller until the box holds it. Nothing is cut off.
  */
 export function ChoiceText({ text }: { text: string }) {
   const { main, detail } = choiceParts(text);
+  const shown = useShrinkToFit<HTMLSpanElement>(text);
   return (
-    <span className="min-w-0 flex flex-col gap-0.5">
-      <span
-        className={`line-clamp-2 break-words ${main.length >= LONG_CHOICE_LENGTH ? "text-[0.8em]" : ""}`}
-      >
-        {main}
-      </span>
+    <span ref={shown} className="min-w-0 flex flex-col gap-0.5 leading-tight">
+      <span className="break-words">{main}</span>
       {detail !== null && (
-        <span className="line-clamp-1 break-words text-[0.7em] font-normal opacity-80">
-          {detail}
-        </span>
+        <span className="break-words text-[0.7em] font-normal opacity-80">{detail}</span>
       )}
     </span>
   );
@@ -213,7 +205,9 @@ export function BigOptions({
     "h-full min-h-16 min-w-0 px-6 py-3 flex items-center gap-4 overflow-hidden rounded-2xl text-left text-xl sm:text-2xl font-semibold break-words";
   return (
     <div
-      className={`flex-1 grid grid-cols-1 auto-rows-fr gap-3 ${singleColumn ? "" : "sm:grid-cols-2"}`}
+      // No taller than the room it is given (min-h-0): the answers then share that room out,
+      // and a long one is set smaller (see ChoiceText) instead of pushing the rest out of it.
+      className={`flex-1 min-h-0 grid grid-cols-1 auto-rows-fr gap-3 ${singleColumn ? "" : "sm:grid-cols-2"}`}
     >
       {options.map((option, index) =>
         struck.includes(option) ? (
