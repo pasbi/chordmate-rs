@@ -458,7 +458,8 @@ function RaceRound({
                 {secondsLabel(next.lengthMs)} s hören, für {next.points} Punkte
               </QuizButton>
             )}
-            <SkipButton onSkip={skip} />
+            {/* Giving up comes last: as long as more can be heard, someone may still know it. */}
+            {next === undefined && <SkipButton onSkip={skip} />}
           </div>
         );
       }
