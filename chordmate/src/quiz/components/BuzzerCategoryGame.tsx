@@ -11,6 +11,7 @@ import {
   type CategoryRound,
   coverPoints,
   roundsOf,
+  secondsLabel,
   shortestSteps,
   sortPoints,
   needsYears,
@@ -442,11 +443,11 @@ function RaceRound({
                 ? (snippet.error ?? "Der Song wurde nicht abgespielt.")
                 : `Welcher Song war das? ${steps[stepIndex].points} Punkte wert`}
             </span>
-            {next === undefined ? (
-              <QuizButton variant="quiet" onClick={() => playStep(stepIndex)}>
-                Again
-              </QuizButton>
-            ) : (
+            {/* The same once more costs nothing: only hearing more does. */}
+            <QuizButton variant="quiet" onClick={() => playStep(stepIndex)}>
+              Noch einmal
+            </QuizButton>
+            {next !== undefined && (
               <QuizButton
                 variant="quiet"
                 onClick={() => {
@@ -454,7 +455,7 @@ function RaceRound({
                   playStep(stepIndex + 1);
                 }}
               >
-                {next.lengthMs / 1000} s hören, für {next.points} Punkte
+                {secondsLabel(next.lengthMs)} s hören, für {next.points} Punkte
               </QuizButton>
             )}
             <SkipButton onSkip={skip} />

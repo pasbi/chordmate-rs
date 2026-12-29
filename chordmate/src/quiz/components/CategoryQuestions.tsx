@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Snippet } from "../hooks/useSnippet";
-import { COVER_REVEAL_MS, coverPoints, moved, type shortestSteps } from "../lib/categories";
+import {
+  COVER_REVEAL_MS,
+  coverPoints,
+  moved,
+  secondsLabel,
+  type shortestSteps,
+} from "../lib/categories";
 import { artistLabel, type Round } from "../lib/game";
 import { SnippetPlayer } from "./RoundScreen";
 import { BigOptions, Card, QuizButton } from "./ui";
@@ -138,7 +144,7 @@ export function ShortestQuestion({
             onPlay(next.lengthMs);
           }}
         >
-          {next.lengthMs / 1000} Sekunden hören, für {next.points} Punkte
+          {secondsLabel(next.lengthMs)} Sekunden hören, für {next.points} Punkte
         </QuizButton>
       )}
       <LockIn disabled={chosen === null} onClick={() => onAnswer(chosen!, step.points)} />

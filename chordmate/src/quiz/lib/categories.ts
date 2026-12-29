@@ -95,6 +95,11 @@ export function shortestSteps(shortestMs: number) {
   ] as const;
 }
 
+/** A length in seconds as the pages show it: "3", or "7,5" where it isn't whole. */
+export function secondsLabel(lengthMs: number) {
+  return (lengthMs / 1000).toLocaleString("de");
+}
+
 /** How many songs are put in order in `sort`. */
 export const SORT_SIZE = 4;
 
