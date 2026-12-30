@@ -55,6 +55,8 @@ type Game = {
   players: string[];
   rounds: Round[];
   snippetLengthMs: number;
+  /** How long the choices can be read before a song starts. */
+  readingMs: number;
 };
 
 /** A game with categories: its rounds, and what is on the wheel. */
@@ -65,6 +67,8 @@ type CategoryPlan = {
   snippetLengthMs: number;
   /** How much of a song the category "Just a moment" plays at first. */
   shortestMs: number;
+  /** How long the choices can be read before a question starts. */
+  readingMs: number;
 };
 
 type Stage =
@@ -124,7 +128,8 @@ function prepareCategoryGame(
   const categories = CATEGORIES.filter(
     (category) => available.includes(category) || plan.some((round) => round.category === category)
   );
-  return { players, snippetLengthMs, shortestMs, categories, plan };
+  const readingMs = settings.readingSeconds * 1000;
+  return { players, snippetLengthMs, shortestMs, readingMs, categories, plan };
 }
 
 function prepareGame(tracks: QuizTrack[], settings: QuizSettings, random: Random): Game {
@@ -134,6 +139,7 @@ function prepareGame(tracks: QuizTrack[], settings: QuizSettings, random: Random
   return {
     players,
     snippetLengthMs,
+    readingMs: settings.readingSeconds * 1000,
     rounds: chosen.map((track) =>
       // The album's year for now; when the song first came out is looked up during the game.
       buildRound(track, tracks, track.albumYear, snippetLengthMs, random)
@@ -420,6 +426,7 @@ export default function QuizApp() {
               players={stage.game.players}
               rounds={stage.game.rounds}
               listenMs={stage.game.snippetLengthMs}
+              readingMs={stage.game.readingMs}
               playback={playback}
               snippet={snippet}
               settleYear={settleYear}
@@ -433,6 +440,7 @@ export default function QuizApp() {
               players={stage.game.players}
               categories={stage.game.categories}
               listenMs={stage.game.snippetLengthMs}
+              readingMs={stage.game.readingMs}
               playback={playback}
               snippet={snippet}
               shortestMs={stage.game.shortestMs}

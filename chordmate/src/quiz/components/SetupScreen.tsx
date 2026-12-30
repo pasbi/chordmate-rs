@@ -5,6 +5,7 @@ import {
   MAX_PLAYERS,
   MAX_SONGS_PER_PLAYER,
   type QuizSettings,
+  READING_SECONDS,
   SHORTEST_SECONDS,
   SNIPPET_SECONDS,
 } from "../hooks/useQuizSettings";
@@ -276,6 +277,13 @@ export function SetupScreen({
           value={settings.snippetSeconds}
           format={(seconds) => `${seconds} s`}
           onChange={(snippetSeconds) => onChange({ snippetSeconds })}
+        />
+        <Slider
+          label="Zeit zum Lesen der Antworten"
+          choices={READING_SECONDS}
+          value={settings.readingSeconds}
+          format={(seconds) => `${seconds} s`}
+          onChange={(readingSeconds) => onChange({ readingSeconds })}
         />
         {withCategories && (
           <Slider

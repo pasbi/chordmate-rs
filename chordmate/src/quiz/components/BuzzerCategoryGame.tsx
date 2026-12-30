@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { Playback } from "../../hooks/usePlayback";
 import type { Snippet } from "../hooks/useSnippet";
+import { useReadingTime } from "../hooks/useReadingTime";
 import { useShowTurn } from "../hooks/useTurn";
 import { ANSWER_TIME_MS, guessingOrder, signed, titlePoints } from "../lib/buzzer";
 import {
@@ -32,6 +33,7 @@ import {
   FacingPlayer,
   SolutionForBothSides,
   ListeningStrip,
+  ReadingStrip,
   PlayerName,
   Points,
 } from "./BuzzerGame";
@@ -58,6 +60,8 @@ type RoundProps = {
   /** The players' points before this round. */
   totals: number[];
   listenMs: number;
+  /** How long the choices can be read before a question with choices starts. */
+  readingMs: number;
   /** How much of a song "Just a moment" plays at first. */
   shortestMs: number;
   /** In which order the year is guessed (see lib/buzzer.ts). */
@@ -224,6 +228,7 @@ function RaceRound({
   players,
   totals,
   listenMs,
+  readingMs,
   shortestMs,
   playback,
   snippet,
@@ -233,6 +238,7 @@ function RaceRound({
 }: RoundProps & { planned: ChoiceRound }) {
   const [race, dispatch] = useReducer(raceReducer, players.length, newRace);
   const [started, setStarted] = useState(false);
+  const { reading, readThen } = useReadingTime(readingMs);
   // In "one second": how much of the song is played by now.
   const [stepIndex, setStepIndex] = useState(0);
   const { category, round } = planned;
@@ -243,7 +249,10 @@ function RaceRound({
 
   // The round's clock runs while the song sounds, or while the cover sharpens.
   const clockRuns =
-    started && phase === "racing" && (category === "cover" || snippet.status === "playing");
+    started &&
+    !reading &&
+    phase === "racing" &&
+    (category === "cover" || snippet.status === "playing");
   const runningSince = useRef<number | null>(null);
   const heardAnything = useRef(false);
   useEffect(() => {
@@ -300,7 +309,7 @@ function RaceRound({
     const nothingYet = withSong
       ? runningSince.current === null
       : category === "shortest" && !heardAnything.current;
-    if (phase !== "racing" || nothingYet || race.lockedOut.includes(player)) {
+    if (phase !== "racing" || reading || nothingYet || race.lockedOut.includes(player)) {
       return;
     }
     dispatch({ type: "buzz", player, worth: worth(), elapsedMs: elapsed() });
@@ -351,7 +360,8 @@ function RaceRound({
         categories={categories}
         onGo={() => {
           setStarted(true);
-          startMusic();
+          // The choices are there to read at once; what is asked about follows.
+          readThen(startMusic);
         }}
       />
     );
@@ -362,6 +372,9 @@ function RaceRound({
 
   /** What lies between the buzzers while the race is on. */
   const middle = () => {
+    if (reading && category !== "cover") {
+      return <ReadingStrip readingMs={readingMs} />;
+    }
     switch (category) {
       case "title":
       case "artist":
@@ -419,11 +432,18 @@ function RaceRound({
               <QuizButton variant="quiet" className="min-h-9! text-sm" onClick={skip}>
                 Keiner weiß es – überspringen
               </QuizButton>
-              <CoverCountdown
-                coverUrl={round.track.coverUrl!}
-                // Sharpens on from where it stood at the last buzz.
-                elapsedBeforeMs={race.elapsedMs}
-              />
+              {reading ? (
+                // The cover's place, kept free until the albums are read.
+                <div className="aspect-square p-4 grid place-items-center rounded-2xl bg-indigo-900">
+                  <ReadingStrip readingMs={readingMs} />
+                </div>
+              ) : (
+                <CoverCountdown
+                  coverUrl={round.track.coverUrl!}
+                  // Sharpens on from where it stood at the last buzz.
+                  elapsedBeforeMs={race.elapsedMs}
+                />
+              )}
             </div>
             <div className="flex-1 min-w-0">
               <ChoicesInSight options={choice!.options} struck={race.struck} singleColumn />

@@ -14,6 +14,8 @@ function steps(from: number, to: number, step: number) {
 export const SNIPPET_SECONDS: readonly number[] = steps(5, 30, 1);
 /** How much is heard at first in the category "Just a moment" (see lib/categories.ts). */
 export const SHORTEST_SECONDS: readonly number[] = steps(1, 5, 0.5);
+/** How long the choices can be read before a question starts; 0: it starts at once. */
+export const READING_SECONDS: readonly number[] = steps(0, 10, 1);
 export const MAX_PLAYERS = 8;
 export const MAX_SONGS_PER_PLAYER = 20;
 /**
@@ -32,6 +34,7 @@ export type QuizSettings = {
   songsPerPlayer: number;
   snippetSeconds: number;
   shortestSeconds: number;
+  readingSeconds: number;
   /** The categories on the wheel; at least one. */
   categories: Category[];
 };
@@ -43,6 +46,7 @@ const DEFAULTS: QuizSettings = {
   songsPerPlayer: 5,
   snippetSeconds: 20,
   shortestSeconds: 2,
+  readingSeconds: 3,
   categories: [...CATEGORIES],
 };
 
@@ -71,6 +75,7 @@ function validSettings(stored: unknown): QuizSettings {
     songsPerPlayer,
     snippetSeconds,
     shortestSeconds,
+    readingSeconds,
     categories,
   } = (stored ?? {}) as Record<string, unknown>;
   const names = Array.isArray(players)
@@ -92,6 +97,8 @@ function validSettings(stored: unknown): QuizSettings {
       SNIPPET_SECONDS.find((seconds) => seconds === snippetSeconds) ?? DEFAULTS.snippetSeconds,
     shortestSeconds:
       SHORTEST_SECONDS.find((seconds) => seconds === shortestSeconds) ?? DEFAULTS.shortestSeconds,
+    readingSeconds:
+      READING_SECONDS.find((seconds) => seconds === readingSeconds) ?? DEFAULTS.readingSeconds,
     categories: chosen.length === 0 ? DEFAULTS.categories : chosen,
   };
 }

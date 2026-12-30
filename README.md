@@ -87,6 +87,9 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
   every player guesses the artist (5 points) and the year (5 if exact, 4 if
   one year off, 2 if two, 1 if three to five), whether or not the title was
   named.
+- The choices can be read before a question starts: the song (or the cover's
+  sharpening) waits 0 to 10 seconds, as chosen, so that reading fastest
+  doesn't decide who buzzes first.
 - What cannot be buzzed for, a guess of the year, is given by everyone, one
   after the other. Guessing later is an advantage, as the earlier guesses can
   be watched (one year beside another's guess wins half of the time), so the

@@ -20,6 +20,7 @@ import {
   WRONG_TITLE_POINTS,
 } from "../lib/buzzer";
 import { useArmedAfter } from "../hooks/useArmedAfter";
+import { useReadingTime } from "../hooks/useReadingTime";
 import { useShowTurn } from "../hooks/useTurn";
 import { isAsked, type Round } from "../lib/game";
 import { playerColors } from "../lib/players";
@@ -159,6 +160,16 @@ export function ChoicesForBothSides({
       </div>
       {children}
       <ChoicesInSight options={options} struck={struck} singleColumn={false} />
+    </div>
+  );
+}
+
+/** Shown while a question is held back so that its choices can be read (see useReadingTime). */
+export function ReadingStrip({ readingMs }: { readingMs: number }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-lg font-semibold">Lest die Antworten – gleich geht es los.</span>
+      <AnswerTimer timeMs={readingMs} />
     </div>
   );
 }
@@ -441,6 +452,8 @@ type SongProps = {
   /** The players' points before this song. */
   totals: number[];
   listenMs: number;
+  /** How long the titles can be read before the song starts. */
+  readingMs: number;
   playback: Playback;
   snippet: Snippet;
   /** The round with its year made sure of; null if the game ended meanwhile. */
@@ -456,6 +469,7 @@ function BuzzerSong({
   players,
   totals,
   listenMs,
+  readingMs,
   playback,
   snippet,
   settleYear,
@@ -466,6 +480,7 @@ function BuzzerSong({
   );
   /** The round with its final year, once the solution is shown. */
   const [settled, setSettled] = useState<Round | null>(null);
+  const { reading, readThen } = useReadingTime(readingMs);
   // When the song last started to sound, to tell at a buzz how much of it was heard.
   const playingSince = useRef<number | null>(null);
   useEffect(() => {
@@ -550,7 +565,8 @@ function BuzzerSong({
             className="text-lg"
             onClick={() => {
               dispatch({ type: "start" });
-              listen(0);
+              // The titles are there to read at once; the song follows.
+              readThen(() => listen(0));
             }}
           >
             Song abspielen
@@ -561,13 +577,17 @@ function BuzzerSong({
       return (
         <BuzzerRows players={players} lockedOut={state.lockedOut} onBuzz={buzz}>
           <ChoicesForBothSides options={round.titleOptions} struck={state.struckTitles}>
-            <ListeningStrip
-              snippet={snippet}
-              listenMs={listenMs}
-              listenedMs={state.listenedMs}
-              prompt="Buzzert, wenn ihr den Song kennt!"
-              onRetry={() => listen(state.listenedMs)}
-            />
+            {reading ? (
+              <ReadingStrip readingMs={readingMs} />
+            ) : (
+              <ListeningStrip
+                snippet={snippet}
+                listenMs={listenMs}
+                listenedMs={state.listenedMs}
+                prompt="Buzzert, wenn ihr den Song kennt!"
+                onRetry={() => listen(state.listenedMs)}
+              />
+            )}
           </ChoicesForBothSides>
         </BuzzerRows>
       );
