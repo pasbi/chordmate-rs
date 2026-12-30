@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import type { Playback } from "../../hooks/usePlayback";
 import type { Snippet } from "../hooks/useSnippet";
 import { useShowTurn } from "../hooks/useTurn";
-import { ANSWER_TIME_MS, bonusOrderFor, type BonusRule, signed, titlePoints } from "../lib/buzzer";
+import { ANSWER_TIME_MS, guessingOrder, signed, titlePoints } from "../lib/buzzer";
 import {
   albumLabel,
   type Category,
@@ -39,10 +39,10 @@ import {
   PlayerName,
   Points,
 } from "./BuzzerGame";
-import { OrderResult } from "./CategoryGame";
+import { OrderResult } from "./OrderResult";
 import { CoverCountdown, SortQuestion } from "./CategoryQuestions";
-import { LateYearSolutionCard, SolutionCard } from "./RevealScreen";
-import { SnippetPlayer } from "./RoundScreen";
+import { LateYearSolutionCard, SolutionCard } from "./SolutionCard";
+import { SnippetPlayer } from "./SnippetPlayer";
 import { Scoreboard, type Standing } from "./Scoreboard";
 import { QuestionShow } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
@@ -65,7 +65,6 @@ type RoundProps = {
   /** How much of a song "Just a moment" plays at first. */
   shortestMs: number;
   /** In which order the year is guessed (see lib/buzzer.ts). */
-  bonusRule: BonusRule;
   playback: Playback;
   snippet: Snippet;
   /** A round with its year made sure of; null if the game ended meanwhile. */
@@ -602,12 +601,10 @@ function RaceRound({
 /** The year, without buzzers: the song plays, everyone guesses in turn, the nearest wins. */
 function YearRound({
   planned,
-  roundIndex,
   categories,
   players,
   totals,
   listenMs,
-  bonusRule,
   playback,
   snippet,
   settleYear,
@@ -616,8 +613,8 @@ function YearRound({
 }: RoundProps) {
   const [round] = roundsOf(planned);
   const [started, setStarted] = useState(false);
-  // Those after can see the guesses before, so who guesses when follows the game's rule.
-  const [order] = useState(() => bonusOrderFor(bonusRule, roundIndex, null, totals));
+  // Those after can watch the guesses before, so chance decides who guesses when.
+  const [order] = useState(() => guessingOrder(players.length, Math.random));
   /** The guesses so far, in that order. */
   const [guesses, setGuesses] = useState<number[]>([]);
   const [guess, setGuess] = useState<number | null>(null);

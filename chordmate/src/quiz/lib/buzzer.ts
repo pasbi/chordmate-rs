@@ -1,9 +1,9 @@
 /**
- * The rules of the buzzer mode. A song plays; whoever buzzes first answers its title. Right:
- * points, more the earlier the buzz. Wrong: a penalty, and the others go on listening. Then
- * every player guesses the artist and the year.
+ * The rules of a game that asks every song's title, artist and year. A song plays; whoever
+ * buzzes first answers its title. Right: points, more the earlier the buzz. Wrong: a penalty,
+ * and the others go on listening. Then every player guesses the artist and the year.
  */
-import { artistLabel, isAsked, type Round } from "./game";
+import { artistLabel, isAsked, type Random, type Round, shuffled } from "./game";
 
 /** How long the player who buzzed has to choose a title. */
 export const ANSWER_TIME_MS = 7000;
@@ -33,40 +33,15 @@ export function signed(points: number) {
 }
 
 /**
- * Who gives their bonus answer when. Those after can see the answers before, so the last place
- * is an advantage. `rotate`: the first place moves on by one with each song, and the others
- * follow in seating order. `winnerLast`: the same, but whoever named the title goes last.
- * `trailingLast`: by points, the leader first and the player with the fewest last.
+ * The order in which the players give an answer that those after them can watch being given,
+ * such as a guess of the year: by chance, anew each time. The last place is an advantage (a
+ * guess one year beside another's wins half of the time), so no rule may hand it out.
  */
-export const BONUS_RULES = ["rotate", "winnerLast", "trailingLast"] as const;
-export type BonusRule = (typeof BONUS_RULES)[number];
-
-function rotation(playerCount: number, roundIndex: number) {
-  return Array.from({ length: playerCount }, (_, i) => (roundIndex + i) % playerCount);
-}
-
-/**
- * The order of the bonus answers of song number `roundIndex`. `points` are the players' points
- * so far, this song's buzzing included; equal points keep the rotation's order.
- */
-export function bonusOrderFor(
-  rule: BonusRule,
-  roundIndex: number,
-  titleWinner: number | null,
-  points: readonly number[]
-) {
-  const rotated = rotation(points.length, roundIndex);
-  switch (rule) {
-    case "rotate":
-      return rotated;
-    case "winnerLast":
-      return titleWinner === null
-        ? rotated
-        : [...rotated.filter((player) => player !== titleWinner), titleWinner];
-    case "trailingLast":
-      // Array.sort keeps the order of equal elements.
-      return [...rotated].sort((a, b) => points[b] - points[a]);
-  }
+export function guessingOrder(playerCount: number, random: Random) {
+  return shuffled(
+    Array.from({ length: playerCount }, (_, player) => player),
+    random
+  );
 }
 
 /** A player's guess of artist and year; null where nothing was asked or chosen. */
@@ -93,7 +68,6 @@ export type BuzzerRound = {
   playerCount: number;
   /** Which song of the game this is, counted from 0. */
   roundIndex: number;
-  bonusRule: BonusRule;
   /** The players' points before this song. */
   totals: number[];
   correctTitle: string;
@@ -112,7 +86,7 @@ export type BuzzerRound = {
   titleWinner: number | null;
   /** Each player's points from buzzing, penalties included. */
   titleScores: number[];
-  /** The order in which the players give their bonus answers, settled once the title is. */
+  /** The order in which the players give their bonus answers (see guessingOrder). */
   bonusOrder: number[];
   /** The bonus answers given so far, in that order. */
   bonusAnswers: BonusAnswer[];
@@ -152,7 +126,7 @@ export function newBuzzerRound(
   round: Round,
   roundIndex: number,
   listenMs: number,
-  bonusRule: BonusRule,
+  bonusOrder: readonly number[],
   totals: readonly number[]
 ): BuzzerRound {
   const playerCount = totals.length;
@@ -160,7 +134,6 @@ export function newBuzzerRound(
     phase: "ready",
     playerCount,
     roundIndex,
-    bonusRule,
     totals: [...totals],
     correctTitle: round.track.title,
     listenMs,
@@ -171,7 +144,7 @@ export function newBuzzerRound(
     struckTitles: [],
     titleWinner: null,
     titleScores: Array.from({ length: playerCount }, () => 0),
-    bonusOrder: rotation(playerCount, roundIndex),
+    bonusOrder: [...bonusOrder],
     bonusAnswers: [],
   };
 }
@@ -190,12 +163,7 @@ export function bonusPlayer(state: BuzzerRound) {
 }
 
 function afterTitle(state: BuzzerRound): BuzzerRound {
-  const points = state.totals.map((total, player) => total + state.titleScores[player]);
-  return {
-    ...state,
-    phase: state.hasBonus ? "bonus" : "scoring",
-    bonusOrder: bonusOrderFor(state.bonusRule, state.roundIndex, state.titleWinner, points),
-  };
+  return { ...state, phase: state.hasBonus ? "bonus" : "scoring" };
 }
 
 function withTitleScore(state: BuzzerRound, player: number, points: number) {

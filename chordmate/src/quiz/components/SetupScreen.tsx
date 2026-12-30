@@ -1,7 +1,5 @@
 import type { SpotifyDevice } from "../../lib/spotifyApi";
 import {
-  GAME_MODES,
-  type GameMode,
   QUESTION_SETS,
   type QuestionSet,
   MAX_PLAYERS,
@@ -10,7 +8,6 @@ import {
   SHORTEST_SECONDS,
   SNIPPET_SECONDS,
 } from "../hooks/useQuizSettings";
-import { BONUS_RULES, type BonusRule } from "../lib/buzzer";
 import { CATEGORIES, CATEGORY_INFO, type Category } from "../lib/categories";
 import { playerColors } from "../lib/players";
 import { PlaylistPicker } from "./PlaylistPicker";
@@ -96,35 +93,15 @@ function Slider<T extends number>({
   );
 }
 
-const MODE_LABELS: Record<GameMode, string> = { turns: "Reihum", buzzer: "Buzzer" };
-const MODE_DESCRIPTIONS: Record<GameMode, string> = {
-  turns: "Die Spieler sind reihum dran; jede Frage gehört einem Spieler.",
-  buzzer: "Alle spielen gleichzeitig, jeder mit einem Buzzer; wer zuerst buzzert, antwortet.",
-};
-
 const QUESTION_LABELS: Record<QuestionSet, string> = {
   classic: "Song, Interpret, Jahr",
   categories: "Kategorien",
 };
 const QUESTION_DESCRIPTIONS: Record<QuestionSet, string> = {
   classic:
-    "Bei jedem Song wird nach allen dreien gefragt. Mit Buzzern: Wer zuerst buzzert, nennt den Song, dann raten alle Interpret und Jahr.",
+    "Bei jedem Song wird nach allen dreien gefragt: Wer zuerst buzzert, nennt den Song, dann raten alle Interpret und Jahr, in ausgeloster Reihenfolge.",
   categories:
-    "Ein Glücksrad bestimmt jede Frage: Song, Interpret, Jahr, ein Moment eines Songs, Songs zum Ordnen oder ein Albumcover, das schärfer wird. Jeweils zehn Punkte.",
-};
-
-const BONUS_RULE_LABELS: Record<BonusRule, string> = {
-  rotate: "Alle reihum",
-  winnerLast: "Wer den Song genannt hat",
-  trailingLast: "Wer die wenigsten Punkte hat",
-};
-const BONUS_RULE_DESCRIPTIONS: Record<BonusRule, string> = {
-  rotate:
-    "Als Letzter zu raten ist ein Vorteil, weil man die früheren Tipps sieht. Wer anfängt, rückt mit jedem Song eins weiter.",
-  winnerLast:
-    "Als Letzter zu raten ist ein Vorteil, weil man die früheren Tipps sieht. Wer den Song nennt, verdient ihn sich.",
-  trailingLast:
-    "Als Letzter zu raten ist ein Vorteil, weil man die früheren Tipps sieht. Der Führende rät zuerst, der Spieler mit den wenigsten Punkten zuletzt.",
+    "Ein Glücksrad bestimmt jede Frage: Song, Interpret, Jahr, ein Moment eines Songs, Songs zum Ordnen oder ein Albumcover, das schärfer wird. Wer zuerst buzzert, antwortet; nur das Jahr raten alle, in ausgeloster Reihenfolge.",
 };
 
 /** Which categories are on the wheel: any of them, but at least one. */
@@ -262,25 +239,6 @@ export function SetupScreen({
       </Card>
       <Card title="Spiel">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="w-full sm:w-40 text-indigo-200">Modus</span>
-          {GAME_MODES.map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={mode === settings.mode}
-              onClick={() => onChange({ mode })}
-              className={`min-h-12 px-4 rounded-xl font-semibold ${
-                mode === settings.mode
-                  ? "bg-fuchsia-500 text-white"
-                  : "bg-indigo-800 hover:bg-indigo-700"
-              }`}
-            >
-              {MODE_LABELS[mode]}
-            </button>
-          ))}
-        </div>
-        <p className="text-sm text-indigo-300">{MODE_DESCRIPTIONS[settings.mode]}</p>
-        <div className="flex flex-wrap items-center gap-2">
           <span className="w-full sm:w-40 text-indigo-200">Fragen</span>
           {QUESTION_SETS.map((questions) => (
             <button
@@ -305,31 +263,6 @@ export function SetupScreen({
             onChange={(categories) => onChange({ categories })}
           />
         )}
-        {settings.mode === "buzzer" && (
-          <>
-            <label className="flex flex-wrap items-center gap-2">
-              <span className="w-full sm:w-40 text-indigo-200">
-                {withCategories ? "Rät das Jahr zuletzt" : "Rät Interpret und Jahr zuletzt"}
-              </span>
-              <select
-                value={settings.bonusRule}
-                onChange={(event) =>
-                  onChange({
-                    bonusRule: BONUS_RULES.find((rule) => rule === event.target.value),
-                  })
-                }
-                className={`${INPUT_CLASSES} flex-1 min-w-0`}
-              >
-                {BONUS_RULES.map((rule) => (
-                  <option key={rule} value={rule}>
-                    {BONUS_RULE_LABELS[rule]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="text-sm text-indigo-300">{BONUS_RULE_DESCRIPTIONS[settings.bonusRule]}</p>
-          </>
-        )}
         <Slider
           label={withCategories ? "Runden" : "Songs pro Spieler"}
           choices={SONGS_PER_PLAYER}
@@ -338,7 +271,7 @@ export function SetupScreen({
           onChange={(songsPerPlayer) => onChange({ songsPerPlayer })}
         />
         <Slider
-          label={settings.mode === "buzzer" ? "Song läuft" : "Länge des Ausschnitts"}
+          label="Song läuft"
           choices={SNIPPET_SECONDS}
           value={settings.snippetSeconds}
           format={(seconds) => `${seconds} s`}

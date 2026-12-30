@@ -63,9 +63,10 @@ Planned features are described in [BACKLOG.md](BACKLOG.md).
 
 ## Song Quiz
 
-A guessing game for one tablet passed around, at `/quiz` (e.g.
+A guessing game for one tablet in the middle of the table, at `/quiz` (e.g.
 `https://<domain>/quiz`). Its pages are in German; the names used below are
-English for what they show ("Runden" for rounds, "Reihum" for taking turns, …). It is a second page of the same build and shares the
+English for what they show ("Runden" for rounds, …). It is a second page of
+the same build and shares the
 Spotify login, but shows nothing of ChordMate and has its own name and icon.
 
 - Choose a playlist: search Spotify, pick one from your library ("Your
@@ -77,9 +78,19 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
   5 to 30 seconds, as chosen. Asked are the title and the artist (four choices
   each, the wrong ones taken from the same playlist) and the year. With the
   solution, the song plays from its beginning.
-- Mode "Take turns": one song per player in turn, who answers all three; ▶ plays
-  the snippet again. Title and artist give 10 points each; the year 10 if
-  exact, 8 if one year off, 5 if two, 3 if three to five.
+- Everyone has a buzzer at the tablet's edge. The choices lie between the
+  buzzers from the start, readable from both sides, so that everyone can judge
+  the question before buzzing. The first to buzz stops the song and has 7
+  seconds to pick the title: 10 points right at the start of the song, falling
+  to 5 at its end. A wrong answer costs 5 points and the player is out for this
+  song, the wrong title is struck, and the song goes on for the others. Then
+  every player guesses the artist (5 points) and the year (5 if exact, 4 if
+  one year off, 2 if two, 1 if three to five), whether or not the title was
+  named.
+- What cannot be buzzed for, a guess of the year, is given by everyone, one
+  after the other. Guessing later is an advantage, as the earlier guesses can
+  be watched (one year beside another's guess wins half of the time), so the
+  order is drawn by chance each time.
 - With "Questions" set to "Categories", each question asks one thing only,
   decided by a wheel a player spins, for at most 10 points: the song, the
   artist or the year from a snippet; the song from a moment of it (1 to 5
@@ -92,32 +103,18 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
   fill (e.g. ordering songs that are all of the same year) is left off the
   wheel. Which categories are on the wheel can be chosen, down to a single
   one, which is asked every time. No song is asked twice while another
-  would do. A round is a spin
-  for each player.
-  - In mode "Take turns" the question is one player's; ordering gives points for
-    the share of pairs of songs that stand the right way round.
-  - In mode "Buzzer" everyone races: the first to buzz answers, a wrong answer
-    costs 5 points and puts the player out for the question, and "Nobody knows"
-    skips it. Ordering is buzzed once a player knows the order, which they
-    then have 30 seconds to arrange; only a fully right order counts. The
-    year has no buzz: everyone guesses in turn, and the nearest guess wins.
-- Mode "Buzzer" (two players or more): everyone has a buzzer at the tablet's
-  edge. The choices lie between the buzzers from the start, readable from
-  both sides, so that everyone can judge the question before buzzing. The
-  first to buzz stops the song and has 7 seconds to pick the title:
-  10 points right at the start of the song, falling to 5 at its end. A wrong
-  answer costs 5 points and the player is out for this song, the wrong title is
-  struck, and the song goes on for the others. Then every player in turn
-  guesses the artist (5 points) and the year (5 if exact, 4 if one year off, 2
-  if two, 1 if three to five), whether or not the title was named. Guessing
-  last is an advantage, as the earlier guesses can be seen; the start page
-  sets who gets it: everyone in turn (who starts moves on by one with each
-  song), whoever named the song, or whoever has the fewest points.
+  would do. A round is a spin for each player.
+  Everyone races: the first to buzz answers, a wrong answer costs 5 points and
+  puts the player out for the question, and "Nobody knows" skips it. Ordering
+  is buzzed once a player knows the order, which they then have 30 seconds to
+  arrange; only a fully right order counts. The year has no buzz: everyone
+  guesses, and the nearest guess wins.
 - Every game follows from a seed, shown on the start page and with the
   result: the same seed with the same playlist and settings gives
   the same game again. It is new for every game; type one, or open
   `/quiz?seed=<seed>`, to choose it. While a game runs, its seed is in the
-  page's address. One thing can differ: a round that is scored by release
+  page's address. The order of guessing the year is not part of it. One
+  more thing can differ: a round that is scored by release
   years (year, order) waits until its songs' years are looked up, and
   changes places with a later round if they aren't in yet. The years of
   those rounds are looked up first.
@@ -128,10 +125,10 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
   nobody anything gets rain instead.
 - Never a scrolling page in a game: a page too tall for the screen is drawn
   smaller until it fits. A button in the page's head fills the whole screen.
-- With buzzers, players sit on both sides of the tablet, so only shows that
-  look alike from every side are played (from the middle outward, from the rim
-  inward, or in place); a game played in turns also has those with an up and a
-  down. `/quiz?effekte` plays every show at a tap.
+- Players sit on both sides of the tablet, so only shows that look alike from
+  every side are played (from the middle outward, from the rim inward, or in
+  place); a game of one player also has those with an up and a down.
+  `/quiz?effekte` plays every show at a tap.
 - The year is when the song first came out, looked up at
   [MusicBrainz](https://musicbrainz.org) and kept in the database; Spotify only
   knows the date of the release a track is on, which for a remaster or a

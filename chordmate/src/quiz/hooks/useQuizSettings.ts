@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { BONUS_RULES, type BonusRule } from "../lib/buzzer";
 import { CATEGORIES, type Category } from "../lib/categories";
 import type { PlaylistSummary } from "../lib/playlist";
 
@@ -18,28 +17,17 @@ export const SHORTEST_SECONDS: readonly number[] = steps(1, 5, 0.5);
 export const MAX_PLAYERS = 8;
 export const MAX_SONGS_PER_PLAYER = 20;
 /**
- * How a game is played: in `turns`, one player per song answers everything; with `buzzer`,
- * all listen at once and the first to buzz names the song (see lib/buzzer.ts).
- */
-export const GAME_MODES = ["turns", "buzzer"] as const;
-export type GameMode = (typeof GAME_MODES)[number];
-/**
  * What is asked: `classic` asks every song's title, artist and year; with `categories`, a wheel
  * decides each round's question (see lib/categories.ts).
  */
 export const QUESTION_SETS = ["classic", "categories"] as const;
 export type QuestionSet = (typeof QUESTION_SETS)[number];
-/** A buzzer game needs someone to buzz against. */
-export const MIN_BUZZER_PLAYERS = 2;
 
 export type QuizSettings = {
   /** The playlist to take the songs from; null until one is chosen. */
   playlist: PlaylistSummary | null;
-  mode: GameMode;
-  /** What is asked, in either mode. */
+  /** What is asked. */
   questions: QuestionSet;
-  /** In buzzer mode: who guesses artist and year when (with categories: the year). */
-  bonusRule: BonusRule;
   players: string[];
   songsPerPlayer: number;
   snippetSeconds: number;
@@ -50,9 +38,7 @@ export type QuizSettings = {
 
 const DEFAULTS: QuizSettings = {
   playlist: null,
-  mode: "turns",
   questions: "classic",
-  bonusRule: "rotate",
   players: ["Spieler 1"],
   songsPerPlayer: 5,
   snippetSeconds: 20,
@@ -80,9 +66,7 @@ function validPlaylist(stored: unknown): PlaylistSummary | null {
 function validSettings(stored: unknown): QuizSettings {
   const {
     playlist,
-    mode,
     questions,
-    bonusRule,
     players,
     songsPerPlayer,
     snippetSeconds,
@@ -98,9 +82,7 @@ function validSettings(stored: unknown): QuizSettings {
   );
   return {
     playlist: validPlaylist(playlist),
-    mode: GAME_MODES.find((known) => known === mode) ?? DEFAULTS.mode,
     questions: QUESTION_SETS.find((known) => known === questions) ?? DEFAULTS.questions,
-    bonusRule: BONUS_RULES.find((known) => known === bonusRule) ?? DEFAULTS.bonusRule,
     players: names.length === 0 ? DEFAULTS.players : names,
     songsPerPlayer:
       Number.isInteger(songs) && songs >= 1 && songs <= MAX_SONGS_PER_PLAYER

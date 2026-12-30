@@ -1,158 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Snippet } from "../hooks/useSnippet";
-import {
-  COVER_REVEAL_MS,
-  coverPoints,
-  moved,
-  secondsLabel,
-  type shortestSteps,
-} from "../lib/categories";
+import { COVER_REVEAL_MS, coverPoints, moved } from "../lib/categories";
 import { artistLabel, type Round } from "../lib/game";
-import { SnippetPlayer } from "./RoundScreen";
-import { BigOptions, Card, QuizButton } from "./ui";
-import { YearPicker } from "./YearPicker";
-
-function Options({
-  options,
-  chosen,
-  onChoose,
-}: {
-  options: readonly string[];
-  chosen: string | null;
-  onChoose: (option: string) => void;
-}) {
-  return (
-    <BigOptions
-      lettered={false}
-      disabled={false}
-      options={options}
-      chosen={chosen}
-      struck={[]}
-      singleColumn={false}
-      onChoose={onChoose}
-    />
-  );
-}
-
-function LockIn({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
-  return (
-    <QuizButton variant="primary" disabled={disabled} onClick={onClick} className="text-lg">
-      Festlegen
-    </QuizButton>
-  );
-}
-
-/** A snippet plays, and one of several answers is chosen. */
-export function ChoiceQuestion({
-  title,
-  options,
-  snippet,
-  snippetLengthMs,
-  onPlaySnippet,
-  onAnswer,
-}: {
-  title: string;
-  options: readonly string[];
-  snippet: Snippet;
-  snippetLengthMs: number;
-  onPlaySnippet: () => void;
-  onAnswer: (chosen: string) => void;
-}) {
-  const [chosen, setChosen] = useState<string | null>(null);
-  return (
-    <>
-      <SnippetPlayer
-        status={snippet.status}
-        error={snippet.error}
-        lengthMs={snippetLengthMs}
-        onPlay={onPlaySnippet}
-      />
-      <Card title={title} className="flex-1">
-        <Options options={options} chosen={chosen} onChoose={setChosen} />
-      </Card>
-      <LockIn disabled={chosen === null} onClick={() => onAnswer(chosen!)} />
-    </>
-  );
-}
-
-/** A snippet plays, and the song's year is guessed. */
-export function YearQuestion({
-  snippet,
-  snippetLengthMs,
-  onPlaySnippet,
-  onAnswer,
-}: {
-  snippet: Snippet;
-  snippetLengthMs: number;
-  onPlaySnippet: () => void;
-  onAnswer: (year: number) => void;
-}) {
-  const [year, setYear] = useState<number | null>(null);
-  return (
-    <>
-      <SnippetPlayer
-        status={snippet.status}
-        error={snippet.error}
-        lengthMs={snippetLengthMs}
-        onPlay={onPlaySnippet}
-      />
-      <Card title="Aus welchem Jahr?">
-        <YearPicker year={year} onChange={setYear} />
-      </Card>
-      <LockIn disabled={year === null} onClick={() => onAnswer(year!)} />
-    </>
-  );
-}
-
-/**
- * The title from as little of the song as possible: it plays for a moment; each "hear more"
- * plays a longer piece from the same place and lowers what the title is worth.
- */
-export function ShortestQuestion({
-  steps,
-  round,
-  snippet,
-  onPlay,
-  onAnswer,
-}: {
-  /** How much is heard at each step, and what the title is then worth. */
-  steps: ReturnType<typeof shortestSteps>;
-  round: Round;
-  snippet: Snippet;
-  /** Plays the song's first `lengthMs` from where its snippet starts. */
-  onPlay: (lengthMs: number) => void;
-  onAnswer: (title: string, points: number) => void;
-}) {
-  const [stepIndex, setStepIndex] = useState(0);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const step = steps[stepIndex];
-  const next = steps.at(stepIndex + 1);
-  return (
-    <>
-      <SnippetPlayer
-        status={snippet.status}
-        error={snippet.error}
-        lengthMs={step.lengthMs}
-        onPlay={() => onPlay(step.lengthMs)}
-      />
-      <Card title={`Welcher Song? Jetzt ${step.points} Punkte wert`} className="flex-1">
-        <Options options={round.titleOptions} chosen={chosen} onChoose={setChosen} />
-      </Card>
-      {next !== undefined && (
-        <QuizButton
-          variant="quiet"
-          onClick={() => {
-            setStepIndex(stepIndex + 1);
-            onPlay(next.lengthMs);
-          }}
-        >
-          {secondsLabel(next.lengthMs)} Sekunden hören, für {next.points} Punkte
-        </QuizButton>
-      )}
-      <LockIn disabled={chosen === null} onClick={() => onAnswer(chosen!, step.points)} />
-    </>
-  );
-}
+import { Card, QuizButton } from "./ui";
 
 function ArrowIcon({ up }: { up: boolean }) {
   return (
@@ -366,7 +215,14 @@ export function SortQuestion({
           ))}
         </ol>
       </Card>
-      <LockIn disabled={false} onClick={() => onAnswer(order)} />
+      <QuizButton
+        variant="primary"
+        disabled={false}
+        onClick={() => onAnswer(order)}
+        className="text-lg"
+      >
+        Festlegen
+      </QuizButton>
     </>
   );
 }
@@ -434,52 +290,6 @@ export function CoverCountdown({
       <p className="text-sm text-center text-indigo-300">
         {elapsedMs >= COVER_REVEAL_MS ? "Schärfer wird es nicht." : "Wird schärfer…"}
       </p>
-    </div>
-  );
-}
-
-/**
- * The album is chosen from its sharpening cover with a single tap, and is worth more the
- * earlier that is.
- */
-export function CoverQuestion({
-  coverUrl,
-  albumOptions,
-  onAnswer,
-}: {
-  coverUrl: string;
-  albumOptions: readonly string[];
-  onAnswer: (album: string, points: number) => void;
-}) {
-  // When the cover began to sharpen: with the question's appearing.
-  const shownAt = useRef<number | null>(null);
-  useEffect(() => {
-    shownAt.current = performance.now();
-  }, []);
-  const elapsed = () => performance.now() - (shownAt.current ?? performance.now());
-  return (
-    // The cover is as large as the room left on the screen allows, measured and not guessed
-    // (hence the container): above the albums, or beside them on a screen wider than high,
-    // where it takes the whole height but for the bar under it.
-    // The grid around it gives the container a height that counts as known: as a flex item
-    // of a page that is only at least as high as the screen, it would measure as zero.
-    <div className="flex-1 grid min-h-[42rem] landscape:min-h-72">
-      <div className="[container-type:size] flex flex-col landscape:flex-row gap-4">
-        <div className="shrink-0 mx-auto landscape:my-auto w-[min(100cqw,calc(100cqh_-_30rem))] landscape:w-[min(60cqw,calc(100cqh_-_5.5rem))]">
-          <CoverCountdown coverUrl={coverUrl} elapsedBeforeMs={0} />
-        </div>
-        <Card title="Welches Album? Je früher, desto mehr Punkte" className="flex-1">
-          <BigOptions
-            lettered={false}
-            disabled={false}
-            options={albumOptions}
-            chosen={null}
-            struck={[]}
-            singleColumn
-            onChoose={(album) => onAnswer(album, coverPoints(elapsed()))}
-          />
-        </Card>
-      </div>
     </div>
   );
 }

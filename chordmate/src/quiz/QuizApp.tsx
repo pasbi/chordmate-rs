@@ -8,27 +8,20 @@ import { CHORDMATE_PLAYER_NAME_PREFIX } from "../hooks/useSpotifyPlayer";
 import { describeSpotifyFailure, SpotifyApiError } from "../lib/spotifyApi";
 import { BuzzerCategoryGame } from "./components/BuzzerCategoryGame";
 import { BuzzerGame } from "./components/BuzzerGame";
-import { CategoryGame } from "./components/CategoryGame";
-import { RevealScreen } from "./components/RevealScreen";
-import { RoundScreen } from "./components/RoundScreen";
 import { Scoreboard, type Standing } from "./components/Scoreboard";
 import { SetupScreen } from "./components/SetupScreen";
-import { Celebration, QuestionShow } from "./components/Celebration";
-import { TurnBanner } from "./components/TurnBanner";
+import { Celebration } from "./components/Celebration";
 import { QuizButton } from "./components/ui";
 import { useFitToScreen } from "./hooks/useFitToScreen";
 import { useFullScreen } from "./hooks/useFullScreen";
-import { MIN_BUZZER_PLAYERS, type QuizSettings, useQuizSettings } from "./hooks/useQuizSettings";
+import { type QuizSettings, useQuizSettings } from "./hooks/useQuizSettings";
 import { useSnippet } from "./hooks/useSnippet";
 import { TurnContext } from "./hooks/useTurn";
 import {
-  type Answer,
   buildRound,
   type QuizTrack,
   type Random,
   type Round,
-  type RoundScore,
-  scoreRound,
   shuffled,
   songYear,
 } from "./lib/game";
@@ -52,7 +45,6 @@ import {
 
 /** A game needs wrong answers to offer, so a playlist must have at least this many songs. */
 const MIN_PLAYLIST_SONGS = 4;
-const NO_ANSWER: Answer = { title: null, artist: null, year: null };
 /**
  * How long locking in waits for a song's year that is still being looked up. Lookups run ahead
  * of the game, so this only matters while MusicBrainz is slow; after it, the album's year counts.
@@ -63,8 +55,6 @@ type Game = {
   players: string[];
   rounds: Round[];
   snippetLengthMs: number;
-  /** The scores of the rounds played so far, in order. */
-  scores: RoundScore[];
 };
 
 /** A game with categories: its rounds, and what is on the wheel. */
@@ -79,33 +69,15 @@ type CategoryPlan = {
 
 type Stage =
   | { kind: "setup" }
-  | { kind: "guess"; game: Game; answer: Answer }
-  | { kind: "reveal"; game: Game; answer: Answer }
-  /** A game in buzzer mode, which keeps its own state (see BuzzerGame). */
+  /** A game that asks every song's title, artist and year (see BuzzerGame). */
   | { kind: "buzzer"; game: Game }
-  /** A game with categories, which keeps its own state (see CategoryGame). */
+  /** A game with categories (see BuzzerCategoryGame). */
   | { kind: "categories"; game: CategoryPlan }
   | { kind: "done"; standings: Standing[] };
 
 /** Shows the seed in the page's address, so that the link leads to the same game; null: none. */
 function showSeedInAddress(seed: string | null) {
   window.history.replaceState(null, "", addressWithSeed(window.location.href, seed));
-}
-
-/** Players take turns, one song each. */
-function playerOfRound(game: Game, roundIndex: number) {
-  return roundIndex % game.players.length;
-}
-
-function standingsOf(game: Game): Standing[] {
-  return game.players.map((player, playerIndex) => {
-    const own = game.scores.filter((_, round) => playerOfRound(game, round) === playerIndex);
-    return {
-      player,
-      points: own.reduce((sum, score) => sum + score.total, 0),
-      max: own.reduce((sum, score) => sum + score.max, 0),
-    };
-  });
 }
 
 function namedPlayers(players: string[]) {
@@ -162,7 +134,6 @@ function prepareGame(tracks: QuizTrack[], settings: QuizSettings, random: Random
   return {
     players,
     snippetLengthMs,
-    scores: [],
     rounds: chosen.map((track) =>
       // The album's year for now; when the song first came out is looked up during the game.
       buildRound(track, tracks, track.albumYear, snippetLengthMs, random)
@@ -249,7 +220,6 @@ export default function QuizApp() {
   const [stage, setStage] = useState<Stage>({ kind: "setup" });
   const [preparing, setPreparing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [checkingYear, setCheckingYear] = useState(false);
   // What the next game's randomness follows from (see lib/random.ts): as the page's address
   // names it, or new with every loading of the page.
   const [seed, setSeed] = useState(
@@ -283,16 +253,6 @@ export default function QuizApp() {
     }
   }, [playback, volume]);
 
-  const playSnippet = (game: Game) => {
-    const round = game.rounds[game.scores.length];
-    void snippet.play(round.track.uri, round.snippetStartMs, game.snippetLengthMs);
-  };
-
-  const beginRound = (game: Game) => {
-    setStage({ kind: "guess", game, answer: NO_ANSWER });
-    playSnippet(game);
-  };
-
   const start = async () => {
     if (accessToken === null) {
       return;
@@ -318,11 +278,7 @@ export default function QuizApp() {
         game.rounds.map((round) => round.track),
         fetchReleaseYear
       );
-      if (settings.mode === "buzzer") {
-        setStage({ kind: "buzzer", game });
-      } else {
-        beginRound(game);
-      }
+      setStage({ kind: "buzzer", game });
     } catch (err) {
       console.error(err);
       setProblem(describePreparationFailure(err));
@@ -334,7 +290,6 @@ export default function QuizApp() {
   const stopYearLookups = () => {
     yearLookups.current?.stop();
     yearLookups.current = null;
-    setCheckingYear(false);
   };
 
   /**
@@ -360,36 +315,6 @@ export default function QuizApp() {
     []
   );
 
-  /** Shows the solution and plays the song from its beginning. */
-  const reveal = async (game: Game, answer: Answer) => {
-    const index = game.scores.length;
-    setCheckingYear(true);
-    const round = await settleYear(game.rounds[index]);
-    if (round === null) {
-      return;
-    }
-    setCheckingYear(false);
-    snippet.cancel();
-    playback?.play(round.track.uri, 0).catch(console.error);
-    setStage({
-      kind: "reveal",
-      answer,
-      game: {
-        ...game,
-        rounds: game.rounds.map((other, i) => (i === index ? round : other)),
-        scores: [...game.scores, scoreRound(round, answer)],
-      },
-    });
-  };
-
-  const next = (game: Game) => {
-    if (game.scores.length < game.rounds.length) {
-      beginRound(game);
-      return;
-    }
-    finish(standingsOf(game));
-  };
-
   const finish = (standings: Standing[]) => {
     playback?.pause().catch(console.error);
     stopYearLookups();
@@ -405,35 +330,22 @@ export default function QuizApp() {
     setStage({ kind: "setup" });
   };
 
-  const tooFewPlayers = settings.mode === "buzzer" && settings.players.length < MIN_BUZZER_PLAYERS;
   const setupProblem =
     problem ??
-    (tooFewPlayers ? "Der Buzzer-Modus braucht mindestens zwei Spieler." : null) ??
     tokenProblem(accessTokenStatus) ??
     device.problem ??
     playerError ??
     (playback === null && accessToken !== null ? "Verbinde mit Spotify…" : null);
 
-  const inGame = stage.kind === "guess" || stage.kind === "reveal";
-  const playing = inGame || stage.kind === "buzzer" || stage.kind === "categories";
-  // Whose turn the page shows by its color: in a classic game of turns that follows from the
-  // round, the other games report it (see hooks/useTurn.ts).
-  const classicTurn =
-    inGame && stage.game.players.length > 1
-      ? playerOfRound(
-          stage.game,
-          Math.max(stage.game.scores.length - (stage.kind === "reveal" ? 1 : 0), 0)
-        )
-      : null;
+  const playing = stage.kind === "buzzer" || stage.kind === "categories";
   const fullScreen = useFullScreen();
   const fitted = useFitToScreen<HTMLDivElement, HTMLDivElement>(stage.kind !== "setup");
-  const turn = inGame ? classicTurn : playing ? reportedTurn : null;
+  // Whose turn the page shows by its color, as the game reports it (see hooks/useTurn.ts).
+  const turn = playing ? reportedTurn : null;
   // The dots keep their color while they fade out after a turn.
   if (turn !== null && turn !== dottedTurn) {
     setDottedTurn(turn);
   }
-  const roundNumber =
-    stage.kind === "guess" ? stage.game.scores.length + 1 : inGame ? stage.game.scores.length : 0;
 
   return (
     <TurnContext value={setReportedTurn}>
@@ -468,17 +380,7 @@ export default function QuizApp() {
                 <FullScreenIcon active={fullScreen.active} />
               </QuizButton>
             )}
-            {inGame && (
-              <>
-                <span className="text-indigo-200 tabular-nums">
-                  Song {roundNumber} von {stage.game.rounds.length}
-                </span>
-                <QuizButton variant="quiet" aria-label="Spiel beenden" onClick={endGame}>
-                  ✕
-                </QuizButton>
-              </>
-            )}
-            {(stage.kind === "buzzer" || stage.kind === "categories") && (
+            {playing && (
               <QuizButton variant="quiet" aria-label="Spiel beenden" onClick={endGame}>
                 ✕
               </QuizButton>
@@ -508,63 +410,9 @@ export default function QuizApp() {
               problem={setupProblem}
               loading={preparing}
               accessToken={accessToken}
-              canStart={playback !== null && settings.playlist !== null && !tooFewPlayers}
+              canStart={playback !== null && settings.playlist !== null}
               onStart={() => void start()}
             />
-          )}
-
-          {inGame && stage.game.players.length > 1 && (
-            <TurnBanner
-              players={stage.game.players}
-              player={playerOfRound(stage.game, roundNumber - 1)}
-            >
-              {stage.kind === "guess" ? "du bist dran" : ""}
-            </TurnBanner>
-          )}
-
-          {stage.kind === "guess" && (
-            <RoundScreen
-              // A new round starts with nothing chosen and the page at its top.
-              key={stage.game.scores.length}
-              round={stage.game.rounds[stage.game.scores.length]}
-              answer={stage.answer}
-              onAnswer={(changes) =>
-                setStage({ ...stage, answer: { ...stage.answer, ...changes } })
-              }
-              snippetStatus={snippet.status}
-              snippetError={snippet.error}
-              snippetLengthMs={stage.game.snippetLengthMs}
-              onPlaySnippet={() => playSnippet(stage.game)}
-              submitting={checkingYear}
-              onSubmit={() => void reveal(stage.game, stage.answer)}
-            />
-          )}
-
-          {stage.kind === "reveal" && (
-            <>
-              <RevealScreen
-                round={stage.game.rounds[stage.game.scores.length - 1]}
-                answer={stage.answer}
-                score={stage.game.scores[stage.game.scores.length - 1]}
-                nextLabel={
-                  stage.game.scores.length < stage.game.rounds.length
-                    ? "Nächster Song"
-                    : "Ergebnis zeigen"
-                }
-                onNext={() => next(stage.game)}
-              />
-              <QuestionShow
-                // A new show for every song.
-                key={stage.game.scores.length}
-                asked={[playerOfRound(stage.game, stage.game.scores.length - 1)]}
-                points={[stage.game.scores[stage.game.scores.length - 1].total]}
-                // The tablet is handed to whoever's turn it is.
-                fromEverySide={false}
-              />
-              {stage.game.players.length > 1 && (
-                <Scoreboard title="Zwischenstand" standings={standingsOf(stage.game)} />
-              )}
-            </>
           )}
 
           {stage.kind === "buzzer" && playback !== null && (
@@ -572,7 +420,6 @@ export default function QuizApp() {
               players={stage.game.players}
               rounds={stage.game.rounds}
               listenMs={stage.game.snippetLengthMs}
-              bonusRule={settings.bonusRule}
               playback={playback}
               snippet={snippet}
               settleYear={settleYear}
@@ -580,31 +427,15 @@ export default function QuizApp() {
             />
           )}
 
-          {stage.kind === "categories" && playback !== null && settings.mode === "buzzer" && (
+          {stage.kind === "categories" && playback !== null && (
             <BuzzerCategoryGame
               plan={stage.game.plan}
               players={stage.game.players}
               categories={stage.game.categories}
               listenMs={stage.game.snippetLengthMs}
-              bonusRule={settings.bonusRule}
               playback={playback}
               snippet={snippet}
               shortestMs={stage.game.shortestMs}
-              settleYear={settleYear}
-              yearKnown={yearKnown}
-              onDone={finish}
-            />
-          )}
-
-          {stage.kind === "categories" && playback !== null && settings.mode === "turns" && (
-            <CategoryGame
-              plan={stage.game.plan}
-              players={stage.game.players}
-              categories={stage.game.categories}
-              snippetLengthMs={stage.game.snippetLengthMs}
-              shortestMs={stage.game.shortestMs}
-              playback={playback}
-              snippet={snippet}
               settleYear={settleYear}
               yearKnown={yearKnown}
               onDone={finish}
@@ -617,8 +448,8 @@ export default function QuizApp() {
               <Celebration
                 players={winnersOf(stage.standings.map((standing) => standing.points))}
                 glad
-                // Only buzzers have players on both sides of the tablet.
-                fromEverySide={settings.mode === "buzzer" && stage.standings.length > 1}
+                // The players sit on both sides of the tablet.
+                fromEverySide={stage.standings.length > 1}
                 replayable
               />
               {playedSeed !== null && (

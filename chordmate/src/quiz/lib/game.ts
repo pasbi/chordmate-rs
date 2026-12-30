@@ -1,4 +1,4 @@
-/** The rules of the song quiz: what is asked about a song, and what an answer is worth. */
+/** The songs of the song quiz, and what is asked about one. */
 
 /** A song to guess, as read from a playlist (see playlist.ts). */
 export type QuizTrack = {
@@ -48,14 +48,6 @@ export function snippetStart(durationMs: number, lengthMs: number, random: Rando
 
 /** How many answers a multiple-choice question offers, the right one included. */
 export const OPTION_COUNT = 4;
-export const CHOICE_POINTS = 10;
-/** Points for the year by how many years off the guess is; further off, none. */
-const YEAR_POINTS = [10, 8, 5, 3, 3, 3];
-export const MAX_YEAR_POINTS = YEAR_POINTS[0];
-
-export function yearPoints(guess: number, actual: number) {
-  return YEAR_POINTS[Math.abs(guess - actual)] ?? 0;
-}
 
 function sameText(a: string, b: string) {
   return a.localeCompare(b, undefined, { sensitivity: "base" }) === 0;
@@ -134,50 +126,4 @@ export function buildRound(
 
 export function isAsked(options: readonly string[]) {
   return options.length >= 2;
-}
-
-/** A player's answers to a round; null where nothing was asked or chosen. */
-export type Answer = { title: string | null; artist: string | null; year: number | null };
-
-/** Points per question, null where it wasn't asked. */
-export type RoundScore = {
-  title: number | null;
-  artist: number | null;
-  year: number | null;
-  total: number;
-  /** What a perfect answer to the questions asked would have scored. */
-  max: number;
-};
-
-function choicePoints(options: readonly string[], chosen: string | null, correct: string) {
-  if (!isAsked(options)) {
-    return null;
-  }
-  return chosen === correct ? CHOICE_POINTS : 0;
-}
-
-export function scoreRound(round: Round, answer: Answer): RoundScore {
-  const title = choicePoints(round.titleOptions, answer.title, round.track.title);
-  const artist = choicePoints(round.artistOptions, answer.artist, artistLabel(round.track));
-  const year =
-    round.year === null ? null : answer.year === null ? 0 : yearPoints(answer.year, round.year);
-  return {
-    title,
-    artist,
-    year,
-    total: (title ?? 0) + (artist ?? 0) + (year ?? 0),
-    max:
-      (title === null ? 0 : CHOICE_POINTS) +
-      (artist === null ? 0 : CHOICE_POINTS) +
-      (year === null ? 0 : MAX_YEAR_POINTS),
-  };
-}
-
-/** Whether every question of the round has an answer. */
-export function isComplete(round: Round, answer: Answer) {
-  return (
-    (!isAsked(round.titleOptions) || answer.title !== null) &&
-    (!isAsked(round.artistOptions) || answer.artist !== null) &&
-    (round.year === null || answer.year !== null)
-  );
 }

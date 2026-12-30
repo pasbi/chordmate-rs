@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
   type BuzzerAction,
-  bonusOrderFor,
   bonusPlayer,
   buzzerReducer,
   buzzerScores,
   canResume,
+  guessingOrder,
   newBuzzerRound,
   sitsOpposite,
   titlePoints,
@@ -33,14 +33,21 @@ const ROUND: Round = {
 
 const LISTEN_MS = 30000;
 
+/** The players in the order they sit in, for tests that don't care who guesses when. */
+function seatingOrder(playerCount: number) {
+  return Array.from({ length: playerCount }, (_, player) => player);
+}
+
 function noPoints(playerCount: number) {
   return Array.from({ length: playerCount }, () => 0);
 }
 
-function play(actions: BuzzerAction[], playerCount = 3, roundIndex = 0) {
+/** A song played with the players guessing in seating order, the player `first` first. */
+function play(actions: BuzzerAction[], playerCount = 3, first = 0) {
+  const order = seatingOrder(playerCount).map((player) => (player + first) % playerCount);
   return actions.reduce(
     buzzerReducer,
-    newBuzzerRound(ROUND, roundIndex, LISTEN_MS, "rotate", noPoints(playerCount))
+    newBuzzerRound(ROUND, 0, LISTEN_MS, order, noPoints(playerCount))
   );
 }
 
@@ -153,7 +160,7 @@ describe("buzzerReducer", () => {
     });
   });
 
-  it("asks the players for their bonus answers in turn, starting one later each song", () => {
+  it("asks the players for their bonus answers in the order given", () => {
     const state = play([{ type: "start" }, { type: "timeUp" }], 3, 1);
     expect(bonusPlayer(state)).toBe(1);
     const second = buzzerReducer(state, { type: "bonus", answer: { artist: null, year: null } });
@@ -170,51 +177,31 @@ describe("buzzerReducer", () => {
     const bare = { ...ROUND, year: null, artistOptions: ["David Bowie"] };
     const state = [{ type: "start" } as const, { type: "timeUp" } as const].reduce(
       buzzerReducer,
-      newBuzzerRound(bare, 0, LISTEN_MS, "rotate", noPoints(2))
+      newBuzzerRound(bare, 0, LISTEN_MS, seatingOrder(2), noPoints(2))
     );
     expect(state.phase).toBe("scoring");
   });
 });
 
-describe("bonusOrderFor", () => {
-  it("rotates: the first place moves on by one with each song", () => {
-    expect(bonusOrderFor("rotate", 0, 2, [0, 0, 0])).toEqual([0, 1, 2]);
-    expect(bonusOrderFor("rotate", 4, 2, [0, 0, 0])).toEqual([1, 2, 0]);
+describe("guessingOrder", () => {
+  it("is every player once, in an order that chance decides", () => {
+    // Fisher–Yates with a source that always says 0 moves the first player to the end.
+    const order = guessingOrder(4, () => 0);
+    expect([...order].sort()).toEqual([0, 1, 2, 3]);
+    expect(order).not.toEqual([0, 1, 2, 3]);
   });
 
-  it("puts whoever named the title last, the others in rotation", () => {
-    expect(bonusOrderFor("winnerLast", 1, 1, [0, 0, 0])).toEqual([2, 0, 1]);
-    expect(bonusOrderFor("winnerLast", 1, null, [0, 0, 0])).toEqual([1, 2, 0]);
-  });
-
-  it("puts the player with the fewest points last, equal points in rotation", () => {
-    expect(bonusOrderFor("trailingLast", 0, null, [12, 30, 4])).toEqual([1, 0, 2]);
-    expect(bonusOrderFor("trailingLast", 1, null, [5, 5, 5])).toEqual([1, 2, 0]);
-  });
-});
-
-describe("the bonus order in a game", () => {
-  const solvedBy = (player: number): BuzzerAction[] => [
-    { type: "start" },
-    { type: "buzz", player, listenedMs: 0 },
-    { type: "answer", title: "Heroes" },
-  ];
-
-  it("lets the title's winner answer last where that is the rule", () => {
-    const state = solvedBy(0).reduce(
+  it("stays as it was drawn through the song", () => {
+    const actions: BuzzerAction[] = [
+      { type: "start" },
+      { type: "buzz", player: 0, listenedMs: 0 },
+      { type: "answer", title: "Heroes" },
+    ];
+    const state = actions.reduce(
       buzzerReducer,
-      newBuzzerRound(ROUND, 0, LISTEN_MS, "winnerLast", [0, 0, 0])
+      newBuzzerRound(ROUND, 0, LISTEN_MS, [2, 0, 1], [0, 0, 0])
     );
-    expect(state.bonusOrder).toEqual([1, 2, 0]);
-  });
-
-  it("counts this song's buzzing when ordering by points", () => {
-    // Player 2 trails by 4 before the song and leads after naming the title.
-    const state = solvedBy(2).reduce(
-      buzzerReducer,
-      newBuzzerRound(ROUND, 0, LISTEN_MS, "trailingLast", [10, 12, 8])
-    );
-    expect(state.bonusOrder).toEqual([2, 1, 0]);
+    expect(state.bonusOrder).toEqual([2, 0, 1]);
   });
 });
 
@@ -228,7 +215,7 @@ describe("buzzerScores", () => {
         { type: "resume" },
         { type: "buzz", player: 0, listenedMs: 15000 },
         { type: "answer", title: "Heroes" },
-        // The bonus order of the second song: players 1, 2, 0.
+        // The bonus order: players 1, 2, 0.
         { type: "bonus", answer: { artist: "Toto", year: 1978 } },
         { type: "bonus", answer: { artist: "David Bowie", year: 1977 } },
         { type: "bonus", answer: { artist: "David Bowie", year: 1990 } },

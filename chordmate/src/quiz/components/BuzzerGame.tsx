@@ -5,7 +5,6 @@ import {
   ANSWER_TIME_MS,
   type BonusAnswer,
   bonusPlayer,
-  type BonusRule,
   buzzerReducer,
   type BuzzerRound,
   type BuzzerScore,
@@ -14,6 +13,7 @@ import {
   MAX_TITLE_POINTS,
   nearSideCount,
   signed,
+  guessingOrder,
   newBuzzerRound,
   sitsOpposite,
   WRONG_TITLE_POINTS,
@@ -21,7 +21,7 @@ import {
 import { useShowTurn } from "../hooks/useTurn";
 import { isAsked, type Round } from "../lib/game";
 import { playerColors } from "../lib/players";
-import { SolutionCard } from "./RevealScreen";
+import { SolutionCard } from "./SolutionCard";
 import { Scoreboard, type Standing } from "./Scoreboard";
 import { QuestionShow } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
@@ -447,8 +447,6 @@ type SongProps = {
   /** The players' points before this song. */
   totals: number[];
   listenMs: number;
-  /** Who gives their bonus answer when (see lib/buzzer.ts). */
-  bonusRule: BonusRule;
   playback: Playback;
   snippet: Snippet;
   /** The round with its year made sure of; null if the game ended meanwhile. */
@@ -464,14 +462,13 @@ function BuzzerSong({
   players,
   totals,
   listenMs,
-  bonusRule,
   playback,
   snippet,
   settleYear,
   onNext,
 }: SongProps) {
   const [state, dispatch] = useReducer(buzzerReducer, null, () =>
-    newBuzzerRound(round, roundIndex, listenMs, bonusRule, totals)
+    newBuzzerRound(round, roundIndex, listenMs, guessingOrder(totals.length, Math.random), totals)
   );
   /** The round with its final year, once the solution is shown. */
   const [settled, setSettled] = useState<Round | null>(null);
@@ -680,7 +677,7 @@ function BuzzerSong({
 }
 
 /**
- * A game in buzzer mode: all players listen at once, the first to buzz names the song, and
+ * A game of title, artist and year: all players listen at once, the first to buzz names the song, and
  * everyone guesses artist and year (see lib/buzzer.ts for the rules).
  */
 export function BuzzerGame({
