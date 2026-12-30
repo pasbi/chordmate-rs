@@ -12,7 +12,14 @@ import {
   type PlacementOutcome,
   timelineReducer,
 } from "../lib/timeline";
-import { AnswerTimer, BuzzerRows, FacingPlayer, ListeningStrip, PlayerName } from "./BuzzerGame";
+import {
+  AnswerTimer,
+  BuzzerRows,
+  FacingPlayer,
+  ListeningStrip,
+  PlayerName,
+  SkipButton,
+} from "./BuzzerGame";
 import { TurnBanner } from "./TurnBanner";
 import { QuizButton, TapButton } from "./ui";
 
@@ -237,16 +244,12 @@ export function TimelineRace({
                   }
                 />
               </div>
-              <QuizButton
-                variant="quiet"
-                className="min-h-9! text-sm"
-                onClick={() => {
+              <SkipButton
+                onSkip={() => {
                   stopMusic();
                   dispatch({ type: "giveUp", uri: song!.track.uri });
                 }}
-              >
-                Keiner weiß es
-              </QuizButton>
+              />
             </div>
             <TimelineInSight song={song!} placed={placed} />
           </div>

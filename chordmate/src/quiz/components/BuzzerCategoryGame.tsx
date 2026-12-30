@@ -34,6 +34,8 @@ import {
   SolutionForBothSides,
   ListeningStrip,
   ReadingStrip,
+  SkipButton,
+  WithSkip,
   PlayerName,
   Points,
 } from "./BuzzerGame";
@@ -182,14 +184,6 @@ function RoundReveal({
         standings={<Scoreboard title="Zwischenstand" standings={standings} />}
       />
     </>
-  );
-}
-
-function SkipButton({ onSkip }: { onSkip: () => void }) {
-  return (
-    <QuizButton variant="quiet" onClick={onSkip}>
-      Keiner weiß es – überspringen
-    </QuizButton>
   );
 }
 
@@ -379,17 +373,19 @@ function RaceRound({
       case "title":
       case "artist":
         return (
-          <ListeningStrip
-            snippet={snippet}
-            listenMs={listenMs}
-            listenedMs={race.elapsedMs}
-            prompt={
-              category === "title"
-                ? "Buzzert, wenn ihr den Song kennt!"
-                : "Buzzert, wenn ihr wisst, wer es ist!"
-            }
-            onRetry={() => listen(race.elapsedMs)}
-          />
+          <WithSkip onSkip={skip}>
+            <ListeningStrip
+              snippet={snippet}
+              listenMs={listenMs}
+              listenedMs={race.elapsedMs}
+              prompt={
+                category === "title"
+                  ? "Buzzert, wenn ihr den Song kennt!"
+                  : "Buzzert, wenn ihr wisst, wer es ist!"
+              }
+              onRetry={() => listen(race.elapsedMs)}
+            />
+          </WithSkip>
         );
       case "shortest": {
         const next = steps.at(stepIndex + 1);
@@ -428,10 +424,10 @@ function RaceRound({
               <ChoicesInSight options={choice!.options} struck={race.struck} singleColumn />
             </div>
             <div className="shrink-0 w-[min(40vw,48dvh)] flex flex-col gap-2">
-              {/* Flat and as wide as the cover, over it: out of the way of the choices. */}
-              <QuizButton variant="quiet" className="min-h-9! text-sm" onClick={skip}>
-                Keiner weiß es – überspringen
-              </QuizButton>
+              {/* Over the cover: out of the way of the choices. */}
+              <div className="flex justify-center">
+                <SkipButton onSkip={skip} />
+              </div>
               {reading ? (
                 // The cover's place, kept free until the albums are read.
                 <div className="aspect-square p-4 grid place-items-center rounded-2xl bg-indigo-900">

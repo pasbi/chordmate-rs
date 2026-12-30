@@ -164,6 +164,36 @@ export function ChoicesForBothSides({
   );
 }
 
+/**
+ * Gives a question up for everyone: nobody knows it. Among the buzzers, so without words,
+ * which half of the table would read upside down: two question marks, one each way up, look
+ * the same from both sides.
+ */
+export function SkipButton({ onSkip }: { onSkip: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="Keiner weiß es – überspringen"
+      title="Keiner weiß es – überspringen"
+      onClick={onSkip}
+      className="shrink-0 w-16 h-12 flex items-center justify-center gap-1 rounded-2xl bg-indigo-700 hover:bg-indigo-600 text-2xl font-extrabold leading-none cursor-pointer"
+    >
+      <span className="rotate-180">?</span>
+      <span>?</span>
+    </button>
+  );
+}
+
+/** What a question shows between the buzzers, with the way to give it up beside it. */
+export function WithSkip({ onSkip, children }: { onSkip: () => void; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex-1 min-w-0">{children}</div>
+      <SkipButton onSkip={onSkip} />
+    </div>
+  );
+}
+
 /** Shown while a question is held back so that its choices can be read (see useReadingTime). */
 export function ReadingStrip({ readingMs }: { readingMs: number }) {
   return (
@@ -580,13 +610,21 @@ function BuzzerSong({
             {reading ? (
               <ReadingStrip readingMs={readingMs} />
             ) : (
-              <ListeningStrip
-                snippet={snippet}
-                listenMs={listenMs}
-                listenedMs={state.listenedMs}
-                prompt="Buzzert, wenn ihr den Song kennt!"
-                onRetry={() => listen(state.listenedMs)}
-              />
+              <WithSkip
+                onSkip={() => {
+                  snippet.cancel();
+                  playback.pause().catch(console.error);
+                  dispatch({ type: "timeUp" });
+                }}
+              >
+                <ListeningStrip
+                  snippet={snippet}
+                  listenMs={listenMs}
+                  listenedMs={state.listenedMs}
+                  prompt="Buzzert, wenn ihr den Song kennt!"
+                  onRetry={() => listen(state.listenedMs)}
+                />
+              </WithSkip>
             )}
           </ChoicesForBothSides>
         </BuzzerRows>
