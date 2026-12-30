@@ -228,11 +228,11 @@ export function SetupScreen({
         onStart();
       }}
     >
-      <Card title="Playlist">
+      <Card title="Playlists">
         <PlaylistPicker
           accessToken={accessToken}
-          chosen={settings.playlist}
-          onChoose={(playlist) => onChange({ playlist })}
+          chosen={settings.playlists}
+          onChange={(playlists) => onChange({ playlists })}
         />
       </Card>
       <Card title="Spieler">
@@ -313,7 +313,7 @@ export function SetupScreen({
         </div>
         <p className="text-sm text-indigo-300">
           Bestimmt die Songs, ihre Reihenfolge und das Rad. Er ist bei jedem Spiel neu; derselbe
-          Seed mit derselben Playlist und denselben Einstellungen ergibt wieder dasselbe Spiel. Ein
+          Seed mit denselben Playlists und denselben Einstellungen ergibt wieder dasselbe Spiel. Ein
           eingetippter Seed bleibt in der Adresse der Seite, sodass der Link zu diesem Spiel führt.
         </p>
         {playedSeed !== null && playedSeed !== seed && (

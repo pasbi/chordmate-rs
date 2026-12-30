@@ -34,7 +34,7 @@ import {
   plannedTracks,
 } from "./lib/categories";
 import { playerColors, winnersOf } from "./lib/players";
-import { fetchPlaylist } from "./lib/playlist";
+import { fetchPlaylist, type Playlist, songsOf } from "./lib/playlist";
 import { addressWithSeed, newSeed, seededRandom, seedOfAddress, tidySeed } from "./lib/random";
 import {
   fetchReleaseYear,
@@ -92,18 +92,26 @@ function playsCategories(settings: QuizSettings) {
   return settings.questions === "categories";
 }
 
-/** The chosen playlist's songs, if they are enough for a game. */
+/** The songs of the chosen playlists together, if they are enough for a game. */
 async function fetchSongs(accessToken: string, settings: QuizSettings) {
-  if (settings.playlist === null) {
+  if (settings.playlists.length === 0) {
     throw new Error("Wähle zuerst eine Playlist.");
   }
-  const playlist = await fetchPlaylist(accessToken, settings.playlist.id, localStorage);
-  if (playlist.tracks.length < MIN_PLAYLIST_SONGS) {
+  // One after the other, in the order chosen: the same seed then gives the same game.
+  const playlists: Playlist[] = [];
+  for (const { id } of settings.playlists) {
+    playlists.push(await fetchPlaylist(accessToken, id, localStorage));
+  }
+  const songs = songsOf(playlists);
+  if (songs.length < MIN_PLAYLIST_SONGS) {
+    const names = playlists.map((playlist) => `„${playlist.name}“`).join(", ");
     throw new Error(
-      `„${playlist.name}“ hat zu wenige abspielbare Songs (${playlist.tracks.length}).`
+      playlists.length === 1
+        ? `${names} hat zu wenige abspielbare Songs (${songs.length}).`
+        : `${names} haben zusammen zu wenige abspielbare Songs (${songs.length}).`
     );
   }
-  return playlist.tracks;
+  return songs;
 }
 
 function prepareCategoryGame(
@@ -416,7 +424,7 @@ export default function QuizApp() {
               problem={setupProblem}
               loading={preparing}
               accessToken={accessToken}
-              canStart={playback !== null && settings.playlist !== null}
+              canStart={playback !== null && settings.playlists.length > 0}
               onStart={() => void start()}
             />
           )}
@@ -463,8 +471,8 @@ export default function QuizApp() {
               {playedSeed !== null && (
                 <p className="text-sm text-indigo-300">
                   Der Seed dieses Spiels war{" "}
-                  <span className="font-mono text-indigo-100">{playedSeed}</span>. Mit derselben
-                  Playlist und denselben Einstellungen ergibt er wieder dasselbe Spiel.
+                  <span className="font-mono text-indigo-100">{playedSeed}</span>. Mit denselben
+                  Playlists und denselben Einstellungen ergibt er wieder dasselbe Spiel.
                 </p>
               )}
               <QuizButton

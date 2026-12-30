@@ -5,6 +5,7 @@ import {
   playlistSummaryOf,
   type PlaylistTrack,
   quizTrackOf,
+  songsOf,
 } from "./playlist";
 
 const ID = "70N5mgNl3QBQB09zXoa72h";
@@ -118,5 +119,19 @@ describe("pageOffsets", () => {
 
   it("stops at a thousand songs", () => {
     expect(pageOffsets(5000)).toHaveLength(20);
+  });
+});
+
+describe("songsOf", () => {
+  it("joins playlists in their order and keeps a song on several of them once", () => {
+    const song = (uri: string) => ({ ...quizTrackOf({ item: TRACK })!, uri });
+    const list = (id: string, uris: string[]) => ({
+      id,
+      name: id,
+      owner: "",
+      tracks: uris.map(song),
+    });
+    const songs = songsOf([list("one", ["a", "b"]), list("two", ["b", "c"])]);
+    expect(songs.map((track) => track.uri)).toEqual(["a", "b", "c"]);
   });
 });

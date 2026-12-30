@@ -116,8 +116,3 @@ plays); LRCLIB would pre-fill them.
 - Repeated choruses must be matched in order; abbreviated sheets (“Chorus 2×”) match poorly.
 - Opt-in, since it sends artist and title to a third party.
 - Section times could also become bookmarks.
-
-## Song quiz
-
-- Songs from several playlists: choose more than one playlist, and a game draws its songs
-  from all of them.

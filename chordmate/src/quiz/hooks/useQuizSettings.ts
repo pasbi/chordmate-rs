@@ -26,8 +26,8 @@ export const QUESTION_SETS = ["classic", "categories"] as const;
 export type QuestionSet = (typeof QUESTION_SETS)[number];
 
 export type QuizSettings = {
-  /** The playlist to take the songs from; null until one is chosen. */
-  playlist: PlaylistSummary | null;
+  /** The playlists to take the songs from, all together; none until one is chosen. */
+  playlists: PlaylistSummary[];
   /** What is asked. */
   questions: QuestionSet;
   players: string[];
@@ -40,7 +40,7 @@ export type QuizSettings = {
 };
 
 const DEFAULTS: QuizSettings = {
-  playlist: null,
+  playlists: [],
   questions: "classic",
   players: ["Spieler 1"],
   songsPerPlayer: 5,
@@ -70,6 +70,7 @@ function validPlaylist(stored: unknown): PlaylistSummary | null {
 function validSettings(stored: unknown): QuizSettings {
   const {
     playlist,
+    playlists,
     questions,
     players,
     songsPerPlayer,
@@ -86,7 +87,10 @@ function validSettings(stored: unknown): QuizSettings {
     (category) => Array.isArray(categories) && categories.includes(category)
   );
   return {
-    playlist: validPlaylist(playlist),
+    // Settings stored before several could be chosen have one `playlist`.
+    playlists: (Array.isArray(playlists) ? playlists : [playlist]).flatMap(
+      (stored) => validPlaylist(stored) ?? []
+    ),
     questions: QUESTION_SETS.find((known) => known === questions) ?? DEFAULTS.questions,
     players: names.length === 0 ? DEFAULTS.players : names,
     songsPerPlayer:

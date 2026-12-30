@@ -207,41 +207,68 @@ const SOURCES = [
 type Source = (typeof SOURCES)[number]["id"];
 
 /**
- * Shows the playlist to play with, and lets the players pick another: by searching Spotify,
- * from the library of whoever is logged in, or by pasting a playlist's link into the search.
+ * Shows the playlists to play with, whose songs a game draws from all together, and lets the
+ * players add another (by searching Spotify, from the library of whoever is logged in, or by
+ * pasting a playlist's link into the search) or take one away.
  */
 export function PlaylistPicker({
   accessToken,
   chosen,
-  onChoose,
+  onChange,
 }: {
   /** Null until logged in to Spotify. */
   accessToken: string | null;
-  chosen: PlaylistSummary | null;
-  onChoose: (playlist: PlaylistSummary) => void;
+  chosen: PlaylistSummary[];
+  onChange: (playlists: PlaylistSummary[]) => void;
 }) {
-  const [changing, setChanging] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [source, setSource] = useState<Source>("search");
+  const chosenList = (
+    <ul className="flex flex-col gap-2">
+      {chosen.map((playlist) => (
+        <li key={playlist.id} className="flex items-center gap-3">
+          <PlaylistDetails playlist={playlist} />
+          <QuizButton
+            variant="quiet"
+            aria-label={`„${playlist.name}“ entfernen`}
+            onClick={() => onChange(chosen.filter((other) => other.id !== playlist.id))}
+          >
+            Entfernen
+          </QuizButton>
+        </li>
+      ))}
+    </ul>
+  );
 
-  if (chosen !== null && !changing) {
+  if (chosen.length > 0 && !adding) {
     return (
-      <div className="flex items-center gap-3">
-        <PlaylistDetails playlist={chosen} />
-        <QuizButton variant="quiet" onClick={() => setChanging(true)}>
-          Ändern
+      <>
+        {chosenList}
+        <QuizButton variant="quiet" onClick={() => setAdding(true)}>
+          + Playlist hinzufügen
         </QuizButton>
-      </div>
+        {chosen.length > 1 && <Note>Die Songs kommen aus allen Playlists zusammen.</Note>}
+      </>
     );
   }
   if (accessToken === null) {
-    return <Note>Warte auf Spotify…</Note>;
+    return (
+      <>
+        {chosenList}
+        <Note>Warte auf Spotify…</Note>
+      </>
+    );
   }
-  const choose = (playlist: PlaylistSummary) => {
-    onChoose(playlist);
-    setChanging(false);
+  const add = (playlist: PlaylistSummary) => {
+    // One that is already chosen stays where it is.
+    if (!chosen.some((other) => other.id === playlist.id)) {
+      onChange([...chosen, playlist]);
+    }
+    setAdding(false);
   };
   return (
     <>
+      {chosenList}
       <div className="flex flex-wrap items-center gap-2">
         {SOURCES.map(({ id, label }) => (
           <button
@@ -256,16 +283,16 @@ export function PlaylistPicker({
             {label}
           </button>
         ))}
-        {chosen !== null && (
-          <QuizButton variant="quiet" className="ml-auto" onClick={() => setChanging(false)}>
-            „{chosen.name}“ behalten
+        {chosen.length > 0 && (
+          <QuizButton variant="quiet" className="ml-auto" onClick={() => setAdding(false)}>
+            Keine weitere
           </QuizButton>
         )}
       </div>
       {source === "search" ? (
-        <PlaylistSearch accessToken={accessToken} onChoose={choose} />
+        <PlaylistSearch accessToken={accessToken} onChoose={add} />
       ) : (
-        <OwnPlaylists accessToken={accessToken} onChoose={choose} />
+        <OwnPlaylists accessToken={accessToken} onChoose={add} />
       )}
       <Note>
         Playlists, die Spotify selbst erstellt hat, lassen sich nicht verwenden; sie erscheinen hier

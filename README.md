@@ -73,10 +73,12 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
   playlists"), or paste a playlist's link into the search. Other users' public
   playlists work; playlists made by Spotify itself can't be read by apps and
   don't appear. Your private playlists are listed once the Spotify login has
-  been done with this version or a later one.
+  been done with this version or a later one. Several playlists can be
+  chosen: a game then draws from the songs of all of them together, a song on
+  more than one counting once.
 - Songs play from a random position between 20 % and 60 % of their length, for
   5 to 30 seconds, as chosen. Asked are the title and the artist (four choices
-  each, the wrong ones taken from the same playlist) and the year. With the
+  each, the wrong ones taken from the same songs) and the year. With the
   solution, the song plays from its beginning.
 - Everyone has a buzzer at the tablet's edge. The choices lie between the
   buzzers from the start, readable from both sides, so that everyone can judge
@@ -116,7 +118,7 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
     A wrong place costs as much as the right one would have earned, so a blind
     guess gains nothing; the song then goes where it belongs.
 - Every game follows from a seed, shown on the start page and with the
-  result: the same seed with the same playlist and settings gives
+  result: the same seed with the same playlists and settings gives
   the same game again. It is new for every game; type one, or open
   `/quiz?seed=<seed>`, to choose it. While a game runs, its seed is in the
   page's address. The order of guessing the year is not part of it. One

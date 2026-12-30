@@ -98,6 +98,14 @@ function withoutRepeats(tracks: QuizTrack[]) {
 
 export type Playlist = { id: string; name: string; owner: string; tracks: QuizTrack[] };
 
+/**
+ * The songs of several playlists together: each once, however many of the playlists it is on,
+ * in the playlists' order.
+ */
+export function songsOf(playlists: readonly Playlist[]) {
+  return withoutRepeats(playlists.flatMap((playlist) => playlist.tracks));
+}
+
 function fetchPage(accessToken: string, id: string, offset: number) {
   const query = `market=from_token&limit=${PAGE_SIZE}&offset=${offset}&fields=${encodeURIComponent(PAGE_FIELDS)}`;
   return spotifyGet<PlaylistPage>(accessToken, `/playlists/${id}/items?${query}`);
