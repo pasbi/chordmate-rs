@@ -16,6 +16,11 @@ const REQUEST_SPACING: Duration = Duration::from_millis(1100);
 const CODES_PER_REQUEST: usize = 25;
 /// MusicBrainz answers 503 when it is busy, at times for several seconds on end.
 const TRIES_PER_REQUEST: u32 = 8;
+/// How far a recording's length may be from the track's to count as the same recording: the
+/// larger of a few seconds and a share of the track's length. A remaster or another pressing
+/// differs by a fade or a gap; another piece of the same name by much more.
+const SAME_LENGTH_MS: i64 = 10_000;
+const SAME_LENGTH_SHARE: f64 = 0.05;
 const SEARCH_URL: &str = "https://musicbrainz.org/ws/2/recording";
 /// MusicBrainz asks for a name and a way to reach whoever runs the program. Set the variable to
 /// e.g. `MyQuiz/1.0 ( me@example.org )`.
@@ -32,6 +37,9 @@ pub struct RecordingQuery {
     pub artist: String,
     /// A year the song had come out by, e.g. that of the album the track is on.
     pub latest_year: Option<i32>,
+    /// How long the track is. Tells the song from others of the same name by the same artist
+    /// ("Main Title" by a film composer), which only recordings of about this length are not.
+    pub duration_ms: Option<i32>,
 }
 
 /// The year the recording with this ISRC code first came out, if MusicBrainz knows it.
@@ -59,6 +67,8 @@ struct FoundRecording {
     artist_credit: Vec<ArtistCredit>,
     #[serde(rename = "first-release-date")]
     first_release_date: Option<String>,
+    /// In milliseconds; many old entries have none.
+    length: Option<i64>,
     #[serde(default)]
     isrcs: Vec<String>,
 }
@@ -66,6 +76,18 @@ struct FoundRecording {
 impl FoundRecording {
     fn year(&self) -> Option<i32> {
         self.first_release_date.as_deref().and_then(year_of)
+    }
+
+    /// Whether this may be the recording of a track that long. Without the track's length
+    /// there is nothing to tell by; a recording without a length is not taken for it, since a
+    /// wrong year is worse than a late one.
+    fn is_about_as_long_as(&self, duration_ms: Option<i32>) -> bool {
+        let Some(duration_ms) = duration_ms.map(i64::from) else {
+            return true;
+        };
+        let tolerance = SAME_LENGTH_MS.max((duration_ms as f64 * SAME_LENGTH_SHARE) as i64);
+        self.length
+            .is_some_and(|length| (length - duration_ms).abs() <= tolerance)
     }
 }
 
@@ -134,13 +156,21 @@ fn title_query(title: &str, artist: &str, latest_year: Option<i32>) -> String {
 
 /// The earliest year among the recordings that are this song by this artist. The search also
 /// returns titles that merely contain the words, which are left out; other versions of the song
-/// (live, remixes) carry the same title, and came out later than the original.
-fn earliest_year_of_song(title: &str, artist: &str, recordings: &[FoundRecording]) -> Option<i32> {
+/// (live, remixes) carry the same title, and came out later than the original. Another piece
+/// altogether can carry the same title too, and may be older: only recordings about as long
+/// as the track (`duration_ms`) count.
+fn earliest_year_of_song(
+    title: &str,
+    artist: &str,
+    duration_ms: Option<i32>,
+    recordings: &[FoundRecording],
+) -> Option<i32> {
     let title = plain(title);
     let artist = plain(artist);
     recordings
         .iter()
         .filter(|recording| plain(&recording.title) == title)
+        .filter(|recording| recording.is_about_as_long_as(duration_ms))
         .filter(|recording| {
             recording
                 .artist_credit
@@ -259,6 +289,7 @@ impl ReleaseYears {
             let by_title = earliest_year_of_song(
                 &recording.title,
                 &recording.artist,
+                recording.duration_ms,
                 &self.search(&query).await?,
             );
             found.push(ReleaseYear {
@@ -315,7 +346,20 @@ mod tests {
                 name: artist.to_string(),
             }],
             first_release_date: date.map(String::from),
+            length: None,
             isrcs: isrcs.iter().map(|isrc| isrc.to_string()).collect(),
+        }
+    }
+
+    fn song_of_length(
+        title: &str,
+        artist: &str,
+        date: &str,
+        length: Option<i64>,
+    ) -> FoundRecording {
+        FoundRecording {
+            length,
+            ..song(title, artist, Some(date), &[])
         }
     }
 
@@ -396,12 +440,37 @@ mod tests {
             song("Don't You (Forget About Me)", "Simple Minds", None, &[]),
         ];
         assert_eq!(
-            earliest_year_of_song("Don't You (Forget About Me)", "simple minds", &recordings),
+            earliest_year_of_song(
+                "Don't You (Forget About Me)",
+                "simple minds",
+                None,
+                &recordings
+            ),
             Some(1985)
         );
         assert_eq!(
-            earliest_year_of_song("Alive and Kicking", "Simple Minds", &recordings),
+            earliest_year_of_song("Alive and Kicking", "Simple Minds", None, &recordings),
             None
+        );
+    }
+
+    #[test]
+    fn tells_a_song_from_another_of_the_same_name_by_its_length() {
+        // A film composer's every score has a "Main Title".
+        let recordings = [
+            song_of_length("Main Title", "John Williams", "1963", Some(190_000)),
+            song_of_length("Main Title", "John Williams", "1974", Some(300_000)),
+            song_of_length("Main Title", "John Williams", "1977", Some(324_026)),
+            song_of_length("Main Title", "John Williams", "1997", Some(325_500)),
+            song_of_length("Main Title", "John Williams", "1960", None),
+        ];
+        assert_eq!(
+            earliest_year_of_song("Main Title", "John Williams", Some(324_226), &recordings),
+            Some(1977)
+        );
+        assert_eq!(
+            earliest_year_of_song("Main Title", "John Williams", None, &recordings),
+            Some(1960)
         );
     }
 }

@@ -10,7 +10,7 @@ const QUERY =
 
 /**
  * The year the track's recording first came out, or null if it isn't known. The backend looks
- * it up at MusicBrainz, by the track's ISRC code and by title and artist, and remembers it;
+ * it up at MusicBrainz, by the track's ISRC code and by title, artist and length, and remembers it;
  * a new track takes a second or two, more while MusicBrainz is busy.
  */
 export async function fetchReleaseYear(track: QuizTrack): Promise<number | null> {
@@ -22,6 +22,7 @@ export async function fetchReleaseYear(track: QuizTrack): Promise<number | null>
     title: track.title,
     artist: track.artists[0],
     latestYear: track.albumYear,
+    durationMs: track.durationMs,
   };
   const response = await fetch("/graphql", {
     method: "POST",
