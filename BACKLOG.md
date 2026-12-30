@@ -32,8 +32,9 @@ one-time setup steps are in the README ("Running on a server").
 
 ### 2. The Raspberry Pi — running
 
-ChordMate runs on the Pi and is reached at home under `chordmate.pakab.de`. Whether the
-nightly backups below are set up is still to be checked.
+ChordMate runs on the Pi and is reached at home under `chordmate.pakab.de`. Backups stay
+manual for now (`scripts/backup.sh`): the Pi runs from a WD Red SSD, not an SD card, so a
+failure is unlikely. The nightly job below is set aside until that changes.
 
 - Raspberry Pi OS Lite (64-bit), SSH, Docker with the compose plugin; a fixed address in the
   home network (address reservation in the FRITZ!Box).
@@ -44,8 +45,8 @@ nightly backups below are set up is still to be checked.
 - Run detached instead of prod.sh's foreground mode: `docker compose --profile prod up -d`,
   started again after a reboot by the restart policy. A small `scripts/deploy.sh` for updates:
   `git pull`, then rebuild and restart.
-- **Backups:** a nightly cron job runs backup.sh and keeps the last few dumps, also copied off
-  the Pi (e.g. to the PC or the manitu webspace), since an SD card can fail.
+- **Backups (set aside):** a nightly cron job runs backup.sh and keeps the last few dumps,
+  also copied off the Pi (e.g. fetched by the PC, or to the manitu webspace).
 - About half a day.
 
 ### 3. Name and HTTPS — done
