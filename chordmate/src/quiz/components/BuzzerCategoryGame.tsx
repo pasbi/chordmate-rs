@@ -25,6 +25,7 @@ import {
   WRONG_ANSWER_POINTS,
 } from "../lib/categoryBuzzer";
 import { artistLabel, type Round } from "../lib/game";
+import type { PlacementOutcome } from "../lib/timeline";
 import {
   BuzzedChoice,
   BuzzerRows,
@@ -541,7 +542,11 @@ function TimelineRound({
   const [started, setStarted] = useState(false);
   /** The round's songs with their final years, which the timeline goes by. */
   const [songs, setSongs] = useState<Round[] | null>(null);
-  const [result, setResult] = useState<{ scores: number[]; timeline: Round[] } | null>(null);
+  const [result, setResult] = useState<{
+    scores: number[];
+    timeline: Round[];
+    outcomes: PlacementOutcome[];
+  } | null>(null);
   const begin = async () => {
     setStarted(true);
     const settled = await Promise.all(planned.rounds.map(settleYear));
@@ -564,7 +569,7 @@ function TimelineRound({
         listenMs={listenMs}
         playback={playback}
         snippet={snippet}
-        onDone={(scores, timeline) => setResult({ scores, timeline })}
+        onDone={(scores, timeline, outcomes) => setResult({ scores, timeline, outcomes })}
       />
     );
   }
@@ -578,7 +583,12 @@ function TimelineRound({
       onNext={onNext}
     >
       <Card title="Die Zeitleiste">
-        <TimelineStrip songs={result.timeline} outcome={null} gaps={null} />
+        <TimelineStrip
+          songs={result.timeline}
+          players={players}
+          outcomes={result.outcomes}
+          gaps={null}
+        />
       </Card>
     </RoundReveal>
   );

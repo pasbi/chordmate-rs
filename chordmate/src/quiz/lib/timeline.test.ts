@@ -83,7 +83,7 @@ describe("timelineReducer", () => {
     expect(state.phase).toBe("placed");
     expect(titles(state)).toEqual(["a", "c"]);
     expect(state.scores).toEqual([0, 1]);
-    expect(state.outcome).toMatchObject({ player: 1, right: true, points: 1 });
+    expect(state.outcomes.at(-1)).toMatchObject({ player: 1, right: true, points: 1 });
   });
 
   it("takes as much for a wrong place, and puts the song where it belongs", () => {
@@ -96,7 +96,7 @@ describe("timelineReducer", () => {
     ]);
     expect(titles(state)).toEqual(["a", "c", "e"]);
     expect(state.scores).toEqual([1 - 2, 0]);
-    expect(state.outcome).toMatchObject({ player: 0, right: false, points: -2 });
+    expect(state.outcomes.at(-1)).toMatchObject({ player: 0, right: false, points: -2 });
   });
 
   it("counts running out of time as a wrong place", () => {
@@ -113,7 +113,7 @@ describe("timelineReducer", () => {
     expect(state.phase).toBe("placed");
     expect(titles(state)).toEqual(["a", "c"]);
     expect(state.scores).toEqual([0, 0]);
-    expect(state.outcome).toMatchObject({ player: null, points: 0 });
+    expect(state.outcomes.at(-1)).toMatchObject({ player: null, points: 0 });
   });
 
   it("ignores the end of a song that is no longer the one playing", () => {
@@ -147,5 +147,6 @@ describe("timelineReducer", () => {
     expect(state.phase).toBe("done");
     expect(titles(state)).toEqual(["a", "b", "c", "d", "e"]);
     expect(state.scores).toEqual([10, 0]);
+    expect(state.outcomes.map((outcome) => outcome.points)).toEqual([1, 2, 3, 4]);
   });
 });

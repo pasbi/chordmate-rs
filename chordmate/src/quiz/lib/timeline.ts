@@ -53,7 +53,8 @@ export type Timeline = {
   placementCount: number;
   /** Who buzzed for the song being placed. */
   buzzer: number | null;
-  outcome: PlacementOutcome | null;
+  /** How each song placed so far came onto the timeline, in the order they were played. */
+  outcomes: PlacementOutcome[];
   /** Each player's points from this round, penalties included. */
   scores: number[];
 };
@@ -78,7 +79,7 @@ export function newTimeline(songs: readonly Round[], playerCount: number): Timel
     waiting,
     placementCount: waiting.length,
     buzzer: null,
-    outcome: null,
+    outcomes: [],
     scores: Array.from({ length: playerCount }, () => 0),
   };
 }
@@ -118,7 +119,7 @@ function settled(timeline: Timeline, player: number | null, right: boolean): Tim
     phase: "placed",
     placed: withSong(timeline.placed, song),
     waiting,
-    outcome: { song, player, right, points },
+    outcomes: [...timeline.outcomes, { song, player, right, points }],
     scores: timeline.scores.map((score, i) => (i === player ? score + points : score)),
   };
 }

@@ -73,11 +73,36 @@ function Placeholder() {
 /** The width of the column of years, which the timeline's line runs through the middle of. */
 const YEAR_COLUMN = "w-[4.5rem]";
 
+/** Who placed a song, and what it brought them: the points of a round add up from these. */
+function PlacementNote({ outcome, players }: { outcome: PlacementOutcome; players: string[] }) {
+  if (outcome.player === null) {
+    return <span className="shrink-0 text-sm text-indigo-300">niemand · 0</span>;
+  }
+  return (
+    <span
+      className={`shrink-0 text-sm font-semibold tabular-nums ${outcome.right ? "text-emerald-300" : "text-rose-300"}`}
+    >
+      {outcome.right ? "✓" : "✗"} {players[outcome.player]} {signed(outcome.points)}
+    </span>
+  );
+}
+
 /**
  * A song as a stop on the timeline: its year on the line, the song beside it. `year` null is
  * the song still to place, whose year is what is asked.
  */
-function Stop({ song, year, look }: { song: Round; year: number | null; look: string }) {
+function Stop({
+  song,
+  year,
+  look,
+  note,
+}: {
+  song: Round;
+  year: number | null;
+  look: string;
+  /** What is said beside the song, if anything. */
+  note: React.ReactNode;
+}) {
   return (
     <div className="relative flex items-center gap-3">
       <span
@@ -91,6 +116,7 @@ function Stop({ song, year, look }: { song: Round; year: number | null; look: st
         <span className="font-semibold">{song.track.title}</span>
         <span className="text-sm opacity-75"> · {artistLabel(song.track)}</span>
       </span>
+      {note}
     </div>
   );
 }
@@ -99,15 +125,18 @@ function Stop({ song, year, look }: { song: Round; year: number | null; look: st
  * Songs as stops on a line that runs down the page, the oldest on top: each as wide as it
  * needs to be, so that they read as things on a line and not as rows of a table. `gaps` are
  * the places between them (and above and below) where another song may go: "held" free for
- * it, to tap once `armed`, or (null) not shown. `outcome` marks the song that came on last.
+ * it, to tap once `armed`, or (null) not shown. `outcomes` are the placements to show with
+ * their songs: who placed it, right or wrong, and for how many points.
  */
 export function TimelineStrip({
   songs,
-  outcome,
+  players,
+  outcomes,
   gaps,
 }: {
   songs: readonly Round[];
-  outcome: PlacementOutcome | null;
+  players: string[];
+  outcomes: readonly PlacementOutcome[];
   gaps: "held" | { armed: boolean; onPlace: (gap: number) => void } | null;
 }) {
   const gap = (index: number) =>
@@ -116,6 +145,8 @@ export function TimelineStrip({
     ) : (
       <Gap label={gapLabel(songs, index)} armed={gaps.armed} onPlace={() => gaps.onPlace(index)} />
     );
+  const outcomeOf = (song: Round) =>
+    outcomes.find((outcome) => outcome.song.track.uri === song.track.uri);
   return (
     <div className="relative w-fit max-w-full flex flex-col gap-1.5">
       {/* The line, behind the years. */}
@@ -126,9 +157,12 @@ export function TimelineStrip({
           <Stop
             song={song}
             year={song.year}
-            look={`bg-indigo-800 ${
-              outcome?.song.track.uri === song.track.uri ? outcomeRing(outcome) : ""
-            }`}
+            look={`bg-indigo-800 ${outcomeOf(song) === undefined ? "" : outcomeRing(outcomeOf(song)!)}`}
+            note={
+              outcomeOf(song) === undefined ? null : (
+                <PlacementNote outcome={outcomeOf(song)!} players={players} />
+              )
+            }
           />
         </Fragment>
       ))}
@@ -147,6 +181,7 @@ function SongToPlace({ song }: { song: Round }) {
           song={song}
           year={null}
           look="border-2 border-fuchsia-300 bg-fuchsia-600/40 shadow-lg"
+          note={null}
         />
       </div>
     </div>
@@ -173,7 +208,7 @@ function BesideTimeline({ song, children }: { song: Round; children: React.React
 function TimelineInSight({ song, placed }: { song: Round; placed: readonly Round[] }) {
   return (
     <BesideTimeline song={song}>
-      <TimelineStrip songs={placed} outcome={null} gaps="held" />
+      <TimelineStrip songs={placed} players={[]} outcomes={[]} gaps="held" />
     </BesideTimeline>
   );
 }
@@ -198,7 +233,7 @@ function Placing({
     <div className="flex-1 flex flex-col justify-center gap-4">
       <AnswerTimer timeMs={PLACING_TIME_MS} />
       <BesideTimeline song={song}>
-        <TimelineStrip songs={placed} outcome={null} gaps={{ armed, onPlace }} />
+        <TimelineStrip songs={placed} players={[]} outcomes={[]} gaps={{ armed, onPlace }} />
       </BesideTimeline>
     </div>
   );
@@ -235,12 +270,14 @@ export function TimelineRace({
   listenMs: number;
   playback: Playback;
   snippet: Snippet;
-  onDone: (scores: number[], timeline: Round[]) => void;
+  /** With every player's points, the whole timeline, and how each song came onto it. */
+  onDone: (scores: number[], timeline: Round[], outcomes: PlacementOutcome[]) => void;
 }) {
   const [timeline, dispatch] = useReducer(timelineReducer, null, () =>
     newTimeline(songs, players.length)
   );
-  const { phase, placed, outcome } = timeline;
+  const { phase, placed, outcomes } = timeline;
+  const outcome = outcomes.at(-1);
   const song = timeline.waiting.at(0);
   useShowTurn(phase === "placing" ? timeline.buzzer : null);
 
@@ -261,7 +298,7 @@ export function TimelineRace({
 
   useEffect(() => {
     if (phase === "done") {
-      onDone(timeline.scores, placed);
+      onDone(timeline.scores, placed, outcomes);
     }
     // Only the round's ending reports it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -333,7 +370,7 @@ export function TimelineRace({
         <div className="flex flex-col gap-3">
           <OutcomeLine outcome={outcome!} players={players} />
           <div className="mx-auto w-fit max-w-full">
-            <TimelineStrip songs={placed} outcome={outcome} gaps={null} />
+            <TimelineStrip songs={placed} players={players} outcomes={[outcome!]} gaps={null} />
           </div>
         </div>
       );
