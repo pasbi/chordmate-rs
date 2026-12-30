@@ -32,9 +32,17 @@ function outcomeRing(outcome: PlacementOutcome) {
       : "ring-4 ring-rose-400";
 }
 
-/** What a gap of a timeline of `songCount` songs means for a song placed there. */
-function gapLabel(index: number, songCount: number) {
-  return index === 0 ? "früher" : index === songCount ? "später" : "dazwischen";
+/** What a gap of the timeline means for a song placed there, by the years beside it. */
+function gapLabel(songs: readonly Round[], index: number) {
+  const before = songs.at(index - 1)?.year;
+  const after = songs.at(index)?.year;
+  if (index === 0) {
+    return `vor ${after}`;
+  }
+  if (index === songs.length) {
+    return `nach ${before}`;
+  }
+  return before === after ? `auch ${before}` : `zwischen ${before} und ${after}`;
 }
 
 /** Where a song may be placed: a gap of the timeline, to tap. */
@@ -43,7 +51,7 @@ function Gap({ label, armed, onPlace }: { label: string; armed: boolean; onPlace
     <TapButton
       disabled={!armed}
       onTap={onPlace}
-      className="shrink-0 min-w-16 min-h-40 px-1 text-sm rounded-xl border-2 border-dashed border-fuchsia-300 bg-fuchsia-600/50 font-bold enabled:hover:bg-fuchsia-500 disabled:opacity-40 disabled:cursor-not-allowed"
+      className="min-h-12 px-4 rounded-xl border-2 border-dashed border-fuchsia-300 bg-fuchsia-600/50 font-bold enabled:hover:bg-fuchsia-500 disabled:opacity-40 disabled:cursor-not-allowed"
     >
       {label}
     </TapButton>
@@ -51,8 +59,9 @@ function Gap({ label, armed, onPlace }: { label: string; armed: boolean; onPlace
 }
 
 /**
- * Songs with their years, oldest on the left. With `place`, the gaps between them (and at
- * both ends) can be tapped, once `armed`. `outcome` marks the song that came on last.
+ * Songs with their years, one to a row, the oldest on top. With `place`, the gaps between
+ * them (and above and below) can be tapped, once `armed`. `outcome` marks the song that came
+ * on last.
  */
 export function TimelineStrip({
   songs,
@@ -66,25 +75,25 @@ export function TimelineStrip({
   const gap = (index: number) =>
     place !== null && (
       <Gap
-        label={gapLabel(index, songs.length)}
+        label={gapLabel(songs, index)}
         armed={place.armed}
         onPlace={() => place.onPlace(index)}
       />
     );
   return (
-    <div className="flex items-stretch gap-2">
+    <div className="flex flex-col gap-1.5">
       {songs.map((song, index) => (
         <Fragment key={song.track.uri}>
           {gap(index)}
           <div
-            className={`flex-1 min-w-0 px-2 py-2 flex flex-col items-center justify-center text-center leading-tight rounded-xl bg-indigo-900/70 ${
+            className={`px-3 py-1.5 flex items-baseline gap-3 leading-tight rounded-xl bg-indigo-900/70 ${
               outcome?.song.track.uri === song.track.uri ? outcomeRing(outcome) : ""
             }`}
           >
-            <span className="text-2xl font-extrabold tabular-nums">{song.year}</span>
-            <span className="max-w-full text-sm font-semibold break-words">{song.track.title}</span>
-            <span className="max-w-full text-xs text-indigo-300 break-words">
-              {artistLabel(song.track)}
+            <span className="shrink-0 text-xl font-extrabold tabular-nums">{song.year}</span>
+            <span className="min-w-0 break-words">
+              <span className="font-semibold">{song.track.title}</span>
+              <span className="text-sm text-indigo-300"> · {artistLabel(song.track)}</span>
             </span>
           </div>
         </Fragment>
