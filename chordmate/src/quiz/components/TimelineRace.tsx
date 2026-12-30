@@ -51,17 +51,43 @@ function Gap({ label, armed, onPlace }: { label: string; armed: boolean; onPlace
     <TapButton
       disabled={!armed}
       onTap={onPlace}
-      className="min-h-12 px-4 rounded-xl border-2 border-dashed border-fuchsia-300 bg-fuchsia-600/50 font-bold enabled:hover:bg-fuchsia-500 disabled:opacity-40 disabled:cursor-not-allowed"
+      className="relative min-h-12 min-w-80 px-4 rounded-xl border-2 border-dashed border-fuchsia-300 bg-fuchsia-600 font-bold enabled:hover:bg-fuchsia-500 disabled:opacity-40 disabled:cursor-not-allowed"
     >
       {label}
     </TapButton>
   );
 }
 
+/** The width of the column of years, which the timeline's line runs through the middle of. */
+const YEAR_COLUMN = "w-[4.5rem]";
+
 /**
- * Songs with their years, one to a row, the oldest on top. With `place`, the gaps between
- * them (and above and below) can be tapped, once `armed`. `outcome` marks the song that came
- * on last.
+ * A song as a stop on the timeline: its year on the line, the song beside it. `year` null is
+ * the song still to place, whose year is what is asked.
+ */
+function Stop({ song, year, look }: { song: Round; year: number | null; look: string }) {
+  return (
+    <div className="relative flex items-center gap-3">
+      <span
+        className={`${YEAR_COLUMN} shrink-0 py-0.5 text-center text-lg font-extrabold tabular-nums rounded-full ${
+          year === null ? "bg-fuchsia-500 text-white" : "bg-indigo-300 text-indigo-950"
+        }`}
+      >
+        {year ?? "?"}
+      </span>
+      <span className={`min-w-0 px-3 py-1.5 leading-tight rounded-xl break-words ${look}`}>
+        <span className="font-semibold">{song.track.title}</span>
+        <span className="text-sm opacity-75"> · {artistLabel(song.track)}</span>
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Songs as stops on a line that runs down the page, the oldest on top: each as wide as it
+ * needs to be, so that they read as things on a line and not as rows of a table. With
+ * `place`, the gaps between them (and above and below) can be tapped, once `armed`.
+ * `outcome` marks the song that came on last.
  */
 export function TimelineStrip({
   songs,
@@ -81,21 +107,19 @@ export function TimelineStrip({
       />
     );
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="relative mx-auto w-fit max-w-full flex flex-col gap-1.5">
+      {/* The line, behind the years. */}
+      <div className="absolute inset-y-1 left-[2.25rem] w-1 -translate-x-1/2 rounded-full bg-indigo-400/60" />
       {songs.map((song, index) => (
         <Fragment key={song.track.uri}>
           {gap(index)}
-          <div
-            className={`px-3 py-1.5 flex items-baseline gap-3 leading-tight rounded-xl bg-indigo-900/70 ${
+          <Stop
+            song={song}
+            year={song.year}
+            look={`bg-indigo-800 ${
               outcome?.song.track.uri === song.track.uri ? outcomeRing(outcome) : ""
             }`}
-          >
-            <span className="shrink-0 text-xl font-extrabold tabular-nums">{song.year}</span>
-            <span className="min-w-0 break-words">
-              <span className="font-semibold">{song.track.title}</span>
-              <span className="text-sm text-indigo-300"> · {artistLabel(song.track)}</span>
-            </span>
-          </div>
+          />
         </Fragment>
       ))}
       {gap(songs.length)}
@@ -103,14 +127,19 @@ export function TimelineStrip({
   );
 }
 
-/** The song to place, named: its year is what is asked. */
+/** The song to place, set apart from the timeline: a stop without its year, which is asked. */
 function SongToPlace({ song }: { song: Round }) {
   return (
-    <p className="text-center leading-tight">
-      <span className="text-sm text-indigo-300">Wohin gehört: </span>
-      <span className="text-lg font-bold">{song.track.title}</span>
-      <span className="text-indigo-200"> · {artistLabel(song.track)}</span>
-    </p>
+    <div className="mx-auto w-fit max-w-full flex flex-col items-center gap-1">
+      <span className="text-sm text-indigo-200">Wohin gehört dieser Song?</span>
+      <div className="text-lg">
+        <Stop
+          song={song}
+          year={null}
+          look="border-2 border-fuchsia-300 bg-fuchsia-600/40 shadow-lg"
+        />
+      </div>
+    </div>
   );
 }
 
