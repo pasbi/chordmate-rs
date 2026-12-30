@@ -13,8 +13,6 @@ import {
   roundsOf,
   secondsLabel,
   shortestSteps,
-  sortPoints,
-  needsYears,
   roundLabel,
   withPlayableRound,
 } from "../lib/categories";
@@ -23,12 +21,10 @@ import {
   closestGuessScores,
   newRace,
   raceReducer,
-  SORT_ANSWER_TIME_MS,
   WRONG_ANSWER_POINTS,
 } from "../lib/categoryBuzzer";
 import { artistLabel, type Round } from "../lib/game";
 import {
-  AnswerTimer,
   BuzzedChoice,
   BuzzerRows,
   ChoicesForBothSides,
@@ -39,10 +35,10 @@ import {
   PlayerName,
   Points,
 } from "./BuzzerGame";
-import { OrderResult } from "./OrderResult";
-import { CoverCountdown, SortQuestion } from "./CategoryQuestions";
+import { CoverCountdown } from "./CoverCountdown";
 import { LateYearSolutionCard, SolutionCard } from "./SolutionCard";
 import { SnippetPlayer } from "./SnippetPlayer";
+import { TimelineRace, TimelineStrip } from "./TimelineRace";
 import { Scoreboard, type Standing } from "./Scoreboard";
 import { QuestionShow } from "./Celebration";
 import { TurnBanner } from "./TurnBanner";
@@ -99,7 +95,7 @@ function SpinFirst({
         spun ? (
           <>
             <Card title={info.name}>
-              <p className="text-lg">{info.buzzerDescription}</p>
+              <p className="text-lg">{info.description}</p>
               {planned.category !== "year" && (
                 <p className="text-sm text-indigo-300">
                   Eine falsche Antwort kostet {-WRONG_ANSWER_POINTS} Punkte, und du bist raus für
@@ -185,20 +181,6 @@ function RoundReveal({
   );
 }
 
-/** The songs to put in order, as everyone reads them before buzzing. */
-function SongList({ rounds }: { rounds: Round[] }) {
-  return (
-    <ol className="flex flex-col gap-1">
-      {rounds.map((round) => (
-        <li key={round.track.uri} className="px-3 py-1 rounded-lg bg-indigo-900/70 leading-tight">
-          <span className="font-semibold">{round.track.title}</span>
-          <span className="text-indigo-300"> · {artistLabel(round.track)}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 function SkipButton({ onSkip }: { onSkip: () => void }) {
   return (
     <QuizButton variant="quiet" onClick={onSkip}>
@@ -207,8 +189,11 @@ function SkipButton({ onSkip }: { onSkip: () => void }) {
   );
 }
 
+/** A round that is a race for one answer out of several. */
+type ChoiceRound = Exclude<CategoryRound, { category: "year" | "sort" }>;
+
 /** What the player who buzzed is asked, and the answer that is right. */
-function choiceOf(planned: CategoryRound) {
+function choiceOf(planned: ChoiceRound) {
   switch (planned.category) {
     case "title":
     case "shortest":
@@ -229,9 +214,6 @@ function choiceOf(planned: CategoryRound) {
         options: planned.albumOptions,
         correct: albumLabel(planned.round.track),
       };
-    case "sort":
-    case "year":
-      return null;
   }
 }
 
@@ -248,18 +230,12 @@ function RaceRound({
   settleYear,
   nextLabel,
   onNext,
-}: RoundProps) {
+}: RoundProps & { planned: ChoiceRound }) {
   const [race, dispatch] = useReducer(raceReducer, players.length, newRace);
   const [started, setStarted] = useState(false);
   // In "one second": how much of the song is played by now.
   const [stepIndex, setStepIndex] = useState(0);
-  // The order someone put the songs in is being checked against their years.
-  const [judging, setJudging] = useState(false);
-  /** The round's songs with their final years, once the solution is shown. */
-  const [solved, setSolved] = useState<Round[] | null>(null);
-  const { category } = planned;
-  const rounds = roundsOf(planned);
-  const [round] = rounds;
+  const { category, round } = planned;
   const withSong = category === "title" || category === "artist";
   const { phase } = race;
   // The page takes the color of whoever acts alone: who spins the wheel, then who buzzed.
@@ -347,55 +323,26 @@ function RaceRound({
     startMusic();
   };
 
-  /** Checks the order someone put the songs in against the years they came out. */
-  const judgeOrder = async (order: Round[]) => {
-    setJudging(true);
-    const settled = await Promise.all(order.map(settleYear));
-    if (settled.some((song) => song === null)) {
-      return;
-    }
-    const years = settled.map((song) => song!.year!);
-    dispatch({ type: "answer", right: sortPoints(years) === CATEGORY_POINTS, struck: null });
-    setJudging(false);
-  };
-
   // Whoever buzzed must answer in time; no answer counts as a wrong one.
   useEffect(() => {
-    if (phase !== "answering" || judging) {
+    if (phase !== "answering") {
       return;
     }
-    const timeMs = category === "sort" ? SORT_ANSWER_TIME_MS : ANSWER_TIME_MS;
     const timeout = setTimeout(
       () => dispatch({ type: "answer", right: false, struck: null }),
-      timeMs
+      ANSWER_TIME_MS
     );
     return () => clearTimeout(timeout);
-  }, [phase, judging, category]);
+  }, [phase]);
 
-  // Once the round is decided, the solution follows: at once, unless the round is scored by
-  // years, which are settled first.
+  // Once the round is decided, the solution follows, and the song from its beginning.
   useEffect(() => {
     if (phase !== "scoring") {
       return;
     }
-    let canceled = false;
-    const settling: Promise<(Round | null)[]> = needsYears(planned)
-      ? Promise.all(roundsOf(planned).map(settleYear))
-      : Promise.resolve(roundsOf(planned));
-    void settling.then((settled) => {
-      if (canceled || settled.some((song) => song === null)) {
-        return;
-      }
-      setSolved(settled.flatMap((song) => song ?? []));
-      dispatch({ type: "reveal" });
-      if (planned.category !== "sort") {
-        playback.play(planned.round.track.uri, 0).catch(console.error);
-      }
-    });
-    return () => {
-      canceled = true;
-    };
-  }, [phase, planned, settleYear, playback]);
+    dispatch({ type: "reveal" });
+    playback.play(round.track.uri, 0).catch(console.error);
+  }, [phase, round, playback]);
 
   if (!started) {
     return (
@@ -483,22 +430,6 @@ function RaceRound({
             </div>
           </div>
         );
-      case "sort":
-        return (
-          <div className="flex flex-col gap-2">
-            {/* Once for each side of the table. */}
-            <div className="rotate-180">
-              <SongList rounds={rounds} />
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="flex-1 font-semibold">
-                Ältester zuerst: Buzzert, wenn ihr die Reihenfolge kennt!
-              </span>
-              <SkipButton onSkip={skip} />
-            </div>
-            <SongList rounds={rounds} />
-          </div>
-        );
       default:
         return null;
     }
@@ -520,31 +451,19 @@ function RaceRound({
     case "answering":
       return (
         <FacingPlayer player={race.buzzer!} playerCount={players.length}>
-          {choice !== null ? (
-            <BuzzedChoice
-              title={choice.title}
-              prompt={
-                <TurnBanner players={players} player={race.buzzer!}>
-                  du hast gebuzzert!
-                </TurnBanner>
-              }
-              options={choice.options}
-              struck={race.struck}
-              onAnswer={(option) =>
-                dispatch({ type: "answer", right: option === choice.correct, struck: option })
-              }
-            />
-          ) : judging ? (
-            <p className="text-xl">Die Jahre werden geprüft…</p>
-          ) : (
-            <>
+          <BuzzedChoice
+            title={choice.title}
+            prompt={
               <TurnBanner players={players} player={race.buzzer!}>
-                du hast gebuzzert! Ordne sie:
+                du hast gebuzzert!
               </TurnBanner>
-              <AnswerTimer timeMs={SORT_ANSWER_TIME_MS} />
-              <SortQuestion rounds={rounds} onAnswer={(order) => void judgeOrder(order)} />
-            </>
-          )}
+            }
+            options={choice.options}
+            struck={race.struck}
+            onAnswer={(option) =>
+              dispatch({ type: "answer", right: option === choice.correct, struck: option })
+            }
+          />
         </FacingPlayer>
       );
     case "wrong":
@@ -561,9 +480,8 @@ function RaceRound({
         </FacingPlayer>
       );
     case "scoring":
-      return <p className="text-xl">Das Jahr wird geprüft…</p>;
-    case "reveal": {
-      const shown = solved ?? rounds;
+      return null;
+    case "reveal":
       return (
         <RoundReveal
           players={players}
@@ -573,16 +491,7 @@ function RaceRound({
           nextLabel={nextLabel}
           onNext={onNext}
         >
-          {category === "sort" ? (
-            <Card title="In der Reihenfolge ihres Erscheinens">
-              <OrderResult
-                rounds={[...shown].sort((a, b) => a.year! - b.year!)}
-                explained={false}
-              />
-            </Card>
-          ) : (
-            <LateYearSolutionCard round={shown[0]} settleYear={settleYear} />
-          )}
+          <LateYearSolutionCard round={round} settleYear={settleYear} />
           <p className="text-indigo-200">
             {race.winner === null ? (
               "Niemand hat es gewusst."
@@ -594,8 +503,69 @@ function RaceRound({
           </p>
         </RoundReveal>
       );
-    }
   }
+}
+
+/**
+ * Songs in the order they came out, as a timeline that grows: each song plays, and the first
+ * to buzz places it (see lib/timeline.ts).
+ */
+function TimelineRound({
+  planned,
+  categories,
+  players,
+  totals,
+  listenMs,
+  playback,
+  snippet,
+  settleYear,
+  nextLabel,
+  onNext,
+}: RoundProps & { planned: Extract<CategoryRound, { category: "sort" }> }) {
+  const [started, setStarted] = useState(false);
+  /** The round's songs with their final years, which the timeline goes by. */
+  const [songs, setSongs] = useState<Round[] | null>(null);
+  const [result, setResult] = useState<{ scores: number[]; timeline: Round[] } | null>(null);
+  const begin = async () => {
+    setStarted(true);
+    const settled = await Promise.all(planned.rounds.map(settleYear));
+    // A song without its year means the game has ended meanwhile.
+    if (settled.every((song) => song !== null)) {
+      setSongs(settled);
+    }
+  };
+  if (!started) {
+    return <SpinFirst planned={planned} categories={categories} onGo={() => void begin()} />;
+  }
+  if (songs === null) {
+    return <p className="text-xl">Die Jahre werden geprüft…</p>;
+  }
+  if (result === null) {
+    return (
+      <TimelineRace
+        songs={songs}
+        players={players}
+        listenMs={listenMs}
+        playback={playback}
+        snippet={snippet}
+        onDone={(scores, timeline) => setResult({ scores, timeline })}
+      />
+    );
+  }
+  return (
+    <RoundReveal
+      players={players}
+      totals={totals}
+      scores={result.scores}
+      guesses={null}
+      nextLabel={nextLabel}
+      onNext={onNext}
+    >
+      <Card title="Die Zeitleiste">
+        <TimelineStrip songs={result.timeline} outcome={null} place={null} />
+      </Card>
+    </RoundReveal>
+  );
 }
 
 /** The year, without buzzers: the song plays, everyone guesses in turn, the nearest wins. */
@@ -747,8 +717,10 @@ export function BuzzerCategoryGame({
       <p className="text-indigo-200 tabular-nums">
         {roundLabel(roundIndex, plan.length, players.length)}
       </p>
-      {planned.category === "year" ? (
-        // A new round starts at the wheel.
+      {/* A new round starts at the wheel. */}
+      {planned.category === "sort" ? (
+        <TimelineRound key={roundIndex} planned={planned} {...round} />
+      ) : planned.category === "year" ? (
         <YearRound key={roundIndex} planned={planned} {...round} />
       ) : (
         <RaceRound key={roundIndex} planned={planned} {...round} />

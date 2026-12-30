@@ -5,16 +5,13 @@ import {
   CATEGORIES,
   choiceParts,
   coverPoints,
-  moved,
   needsYears,
   planCategoryGame,
   plannedTracks,
   roundsOf,
   SORT_SIZE,
   roundLabel,
-  sortPoints,
   withPlayableRound,
-  wrongPairs,
 } from "./categories";
 import type { QuizTrack, Random } from "./game";
 
@@ -49,26 +46,6 @@ describe("coverPoints", () => {
     expect(coverPoints(10000)).toBe(7);
     expect(coverPoints(20000)).toBe(4);
     expect(coverPoints(60000)).toBe(4);
-  });
-});
-
-describe("sortPoints", () => {
-  it("gives the share of pairs that stand the right way round", () => {
-    expect(sortPoints([1970, 1980, 1990, 2000])).toBe(10);
-    expect(sortPoints([1980, 1970, 1990, 2000])).toBe(8);
-    expect(sortPoints([2000, 1990, 1980, 1970])).toBe(0);
-  });
-
-  it("accepts songs of the same year either way round", () => {
-    expect(sortPoints([1970, 1980, 1980, 1990])).toBe(10);
-  });
-});
-
-describe("moved", () => {
-  it("moves one element and keeps the others in order", () => {
-    expect(moved(["a", "b", "c", "d"], 0, 2)).toEqual(["b", "c", "a", "d"]);
-    expect(moved(["a", "b", "c", "d"], 3, 0)).toEqual(["d", "a", "b", "c"]);
-    expect(moved(["a", "b", "c", "d"], 1, 1)).toEqual(["a", "b", "c", "d"]);
   });
 });
 
@@ -222,23 +199,6 @@ describe("roundLabel", () => {
     expect(roundLabel(2, 40, 2)).toBe("Runde 2 von 20");
     expect(roundLabel(39, 40, 2)).toBe("Runde 20 von 20");
     expect(roundLabel(4, 5, 1)).toBe("Runde 5 von 5");
-  });
-});
-
-describe("wrongPairs", () => {
-  it("finds none in a right order, songs of the same year included", () => {
-    expect(wrongPairs([1970, 1985, 1985, 1999])).toEqual([]);
-  });
-
-  it("names the upper and the lower place of each pair the wrong way round", () => {
-    expect(wrongPairs([1970, 1999, 1985])).toEqual([{ upper: 1, lower: 2 }]);
-    expect(wrongPairs([1999, 1985, 1970])).toHaveLength(3);
-  });
-
-  it("agrees with the points", () => {
-    // One of six pairs is wrong: five sixths of ten points, rounded.
-    expect(wrongPairs([1970, 1999, 1985, 2005])).toHaveLength(1);
-    expect(sortPoints([1970, 1999, 1985, 2005])).toBe(8);
   });
 });
 

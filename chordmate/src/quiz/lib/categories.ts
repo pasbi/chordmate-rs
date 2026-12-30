@@ -19,7 +19,8 @@ export const CATEGORIES = ["title", "artist", "year", "shortest", "sort", "cover
 /**
  * - `title`, `artist`, `year`: a snippet plays, and that one thing is asked.
  * - `shortest`: the title from a moment of the song; more can be heard for fewer points.
- * - `sort`: a few songs, named by artist and title, are put in the order they came out.
+ * - `sort`: songs are placed, one after the other, on a timeline of when they came out
+ *   (see timeline.ts).
  * - `cover`: the album from its cover, which starts blurred and sharpens.
  */
 export type Category = (typeof CATEGORIES)[number];
@@ -27,57 +28,46 @@ export type Category = (typeof CATEGORIES)[number];
 export const CATEGORY_POINTS = 10;
 
 /**
- * How a category is called and explained: on the wheel, as a heading, to the one player of a
- * turn (`description`) and to all players at their buzzers (`buzzerDescription`).
+ * How a category is called and explained: on the wheel, as a heading, and to the players at
+ * their buzzers before it starts.
  */
 export const CATEGORY_INFO: Record<
   Category,
-  { name: string; onWheel: string; description: string; buzzerDescription: string }
+  { name: string; onWheel: string; description: string }
 > = {
   title: {
     name: "Song erraten",
     onWheel: "Song",
-    description: "Ein Ausschnitt läuft. Welcher Song ist es?",
-    buzzerDescription:
-      "Der Song läuft. Wer zuerst buzzert, nennt ihn; je früher, desto mehr Punkte.",
+    description: "Der Song läuft. Wer zuerst buzzert, nennt ihn; je früher, desto mehr Punkte.",
   },
   artist: {
     name: "Interpret erraten",
     onWheel: "Interpret",
-    description: "Ein Ausschnitt läuft. Von wem ist der Song?",
-    buzzerDescription:
+    description:
       "Der Song läuft. Wer zuerst buzzert, nennt den Interpreten; je früher, desto mehr Punkte.",
   },
   year: {
     name: "Jahr erraten",
     onWheel: "Jahr",
     description:
-      "Ein Ausschnitt läuft. Aus welchem Jahr ist der Song? Ein Jahr daneben gibt noch die meisten Punkte.",
-    buzzerDescription:
       "Ohne Buzzer: Der Song läuft, alle raten sein Jahr, und wer am nächsten liegt, gewinnt.",
   },
   shortest: {
     name: "Nur ein Moment",
     onWheel: "Moment",
     description:
-      "Du hörst nur einen Moment eines Songs. Nenne ihn, oder höre mehr davon für weniger Punkte.",
-    buzzerDescription:
       "Ihr hört nur einen Moment eines Songs. Buzzert, um ihn zu nennen, oder lasst mehr davon laufen für weniger Punkte.",
   },
   sort: {
-    name: "Ordnen",
-    onWheel: "Ordnen",
+    name: "Zeitleiste",
+    onWheel: "Zeitleiste",
     description:
-      "Vier Songs, keine Musik. Bringe sie in die Reihenfolge, in der sie erschienen sind.",
-    buzzerDescription:
-      "Vier Songs, keine Musik. Buzzere, sobald du weißt, in welcher Reihenfolge sie erschienen sind, und ordne sie dann. Nur eine ganz richtige Reihenfolge zählt.",
+      "Eine Zeitleiste beginnt mit einem Song. Vier weitere laufen nacheinander: Buzzert, um einen an die richtige Stelle zu setzen. Der erste zählt 1 Punkt, der letzte 4; eine falsche Stelle kostet genauso viel.",
   },
   cover: {
     name: "Album erraten",
     onWheel: "Cover",
     description:
-      "Ein Albumcover wird immer schärfer. Je früher du das Album nennst, desto mehr Punkte.",
-    buzzerDescription:
       "Ein Albumcover wird immer schärfer. Wer zuerst buzzert, nennt das Album; je früher, desto mehr Punkte.",
   },
 };
@@ -100,8 +90,8 @@ export function secondsLabel(lengthMs: number) {
   return (lengthMs / 1000).toLocaleString("de");
 }
 
-/** How many songs are put in order in `sort`. */
-export const SORT_SIZE = 4;
+/** How many songs make a timeline in `sort`: the one it starts with, and those placed on it. */
+export const SORT_SIZE = 5;
 
 /** How long a cover takes to become sharp, and what the album is worth from then on. */
 export const COVER_REVEAL_MS = 20000;
@@ -111,36 +101,6 @@ const MIN_COVER_POINTS = 4;
 export function coverPoints(elapsedMs: number) {
   const revealed = Math.min(Math.max(elapsedMs / COVER_REVEAL_MS, 0), 1);
   return Math.round(CATEGORY_POINTS - (CATEGORY_POINTS - MIN_COVER_POINTS) * revealed);
-}
-
-/**
- * The points for an order of songs, given their years in that order (oldest meant first): the
- * share of pairs of songs that stand the right way round. Songs of the same year are right
- * either way.
- */
-export function sortPoints(years: readonly number[]) {
-  const pairCount = (years.length * (years.length - 1)) / 2;
-  if (pairCount === 0) {
-    return CATEGORY_POINTS;
-  }
-  const right = pairCount - wrongPairs(years).length;
-  return Math.round((CATEGORY_POINTS * right) / pairCount);
-}
-
-/**
- * The pairs of songs that stand the wrong way round in an order, given their years in that
- * order: for each, the places of the upper and the lower song, the upper being the newer one.
- */
-export function wrongPairs(years: readonly number[]): { upper: number; lower: number }[] {
-  return years.flatMap((year, upper) =>
-    years.flatMap((later, lower) => (lower > upper && year > later ? [{ upper, lower }] : []))
-  );
-}
-
-/** The list with the element at `from` moved to `to`, the others keeping their order. */
-export function moved<T>(list: readonly T[], from: number, to: number): T[] {
-  const rest = list.filter((_, index) => index !== from);
-  return [...rest.slice(0, to), list[from], ...rest.slice(to)];
 }
 
 /** An album as an answer to choose: its name and whose it is. */
@@ -166,7 +126,8 @@ function hasCover(track: QuizTrack) {
 
 /** One round of a game with categories, with everything asked in it. */
 export type CategoryRound =
-  | { category: "title" | "artist" | "year" | "shortest"; round: Round }
+  | { category: "title" | "artist" | "shortest"; round: Round }
+  | { category: "year"; round: Round }
   | { category: "cover"; round: Round; albumOptions: string[] }
   /** The songs in the order they are first shown, which is random. */
   | { category: "sort"; rounds: Round[] };

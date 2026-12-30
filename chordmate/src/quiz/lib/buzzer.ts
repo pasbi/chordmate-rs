@@ -7,6 +7,8 @@ import { artistLabel, isAsked, type Random, type Round, shuffled } from "./game"
 
 /** How long the player who buzzed has to choose a title. */
 export const ANSWER_TIME_MS = 7000;
+/** How long the answers take no touch after a buzz: longer than a bounce, shorter than reading. */
+export const ANSWERS_ARMED_AFTER_MS = 600;
 /** A title buzzed at the very start of the song, falling to MIN_TITLE_POINTS at its end. */
 export const MAX_TITLE_POINTS = 10;
 export const MIN_TITLE_POINTS = 5;

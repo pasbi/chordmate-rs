@@ -6,8 +6,6 @@
  */
 import { CATEGORY_POINTS } from "./categories";
 
-/** How long the player who buzzed has to put the songs in order; other answers are a tap. */
-export const SORT_ANSWER_TIME_MS = 30000;
 export const WRONG_ANSWER_POINTS = -5;
 
 export type RacePhase =

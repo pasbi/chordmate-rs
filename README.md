@@ -95,20 +95,23 @@ Spotify login, but shows nothing of ChordMate and has its own name and icon.
   decided by a wheel a player spins, for at most 10 points: the song, the
   artist or the year from a snippet; the song from a moment of it (1 to 5
   seconds, as chosen, for 10 points; hearing three times as much leaves 7,
-  ten times as much 4); four songs, named
-  but not played, to drag into the order they came out; or the album from its
+  ten times as much 4); a timeline of songs (below); or the album from its
   cover, which starts blurred and sharpens over 20 seconds (10 points at
   once, falling to 4). Covers are only taken from tracks on an artist's own
   album, not from singles or compilations, and a category the playlist can't
-  fill (e.g. ordering songs that are all of the same year) is left off the
+  fill (e.g. a timeline of songs that are all of the same year) is left off the
   wheel. Which categories are on the wheel can be chosen, down to a single
   one, which is asked every time. No song is asked twice while another
   would do. A round is a spin for each player.
   Everyone races: the first to buzz answers, a wrong answer costs 5 points and
-  puts the player out for the question, and "Nobody knows" skips it. Ordering
-  is buzzed once a player knows the order, which they then have 30 seconds to
-  arrange; only a fully right order counts. The year has no buzz: everyone
-  guesses, and the nearest guess wins.
+  puts the player out for the question, and "Nobody knows" skips it. The year
+  has no buzz: everyone guesses, and the nearest guess wins.
+  - The timeline starts with one song and its year. Four more play one after
+    the other; the first to buzz has 10 seconds to tap where on the timeline
+    the song belongs (beside a song of the same year, either side is right).
+    The first placement, a choice of two, is worth 1 point, then 2, 3 and 4.
+    A wrong place costs as much as the right one would have earned, so a blind
+    guess gains nothing; the song then goes where it belongs.
 - Every game follows from a seed, shown on the start page and with the
   result: the same seed with the same playlist and settings gives
   the same game again. It is new for every game; type one, or open

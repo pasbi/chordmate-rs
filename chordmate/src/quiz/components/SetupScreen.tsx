@@ -101,7 +101,7 @@ const QUESTION_DESCRIPTIONS: Record<QuestionSet, string> = {
   classic:
     "Bei jedem Song wird nach allen dreien gefragt: Wer zuerst buzzert, nennt den Song, dann raten alle Interpret und Jahr, in ausgeloster Reihenfolge.",
   categories:
-    "Ein Glücksrad bestimmt jede Frage: Song, Interpret, Jahr, ein Moment eines Songs, Songs zum Ordnen oder ein Albumcover, das schärfer wird. Wer zuerst buzzert, antwortet; nur das Jahr raten alle, in ausgeloster Reihenfolge.",
+    "Ein Glücksrad bestimmt jede Frage: Song, Interpret, Jahr, ein Moment eines Songs, eine Zeitleiste aus Songs oder ein Albumcover, das schärfer wird. Wer zuerst buzzert, antwortet; nur das Jahr raten alle, in ausgeloster Reihenfolge.",
 };
 
 /** Which categories are on the wheel: any of them, but at least one. */
