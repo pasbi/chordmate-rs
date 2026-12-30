@@ -578,7 +578,7 @@ function TimelineRound({
       onNext={onNext}
     >
       <Card title="Die Zeitleiste">
-        <TimelineStrip songs={result.timeline} outcome={null} place={null} />
+        <TimelineStrip songs={result.timeline} outcome={null} gaps={null} />
       </Card>
     </RoundReveal>
   );

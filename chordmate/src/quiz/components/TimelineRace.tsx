@@ -45,16 +45,28 @@ function gapLabel(songs: readonly Round[], index: number) {
   return before === after ? `auch ${before}` : `zwischen ${before} und ${after}`;
 }
 
+/** Beside the line, where the songs are: a gap leaves the line itself in sight. */
+const SONG_COLUMN = "ml-[5.25rem]";
+
 /** Where a song may be placed: a gap of the timeline, to tap. */
 function Gap({ label, armed, onPlace }: { label: string; armed: boolean; onPlace: () => void }) {
   return (
     <TapButton
       disabled={!armed}
       onTap={onPlace}
-      className="relative min-h-12 min-w-80 px-4 rounded-xl border-2 border-dashed border-fuchsia-300 bg-fuchsia-600 font-bold enabled:hover:bg-fuchsia-500 disabled:opacity-40 disabled:cursor-not-allowed"
+      className={`${SONG_COLUMN} min-h-12 min-w-64 px-4 rounded-xl border-2 border-dashed border-fuchsia-300 bg-fuchsia-600 font-bold enabled:hover:bg-fuchsia-500 disabled:opacity-40 disabled:cursor-not-allowed`}
     >
       {label}
     </TapButton>
+  );
+}
+
+/** A gap as it shows before anyone may place the song: a place held free, not to tap. */
+function Placeholder() {
+  return (
+    <div
+      className={`${SONG_COLUMN} h-2.5 w-24 rounded-full border border-dashed border-fuchsia-300/80 bg-fuchsia-500/20`}
+    />
   );
 }
 
@@ -85,29 +97,27 @@ function Stop({ song, year, look }: { song: Round; year: number | null; look: st
 
 /**
  * Songs as stops on a line that runs down the page, the oldest on top: each as wide as it
- * needs to be, so that they read as things on a line and not as rows of a table. With
- * `place`, the gaps between them (and above and below) can be tapped, once `armed`.
- * `outcome` marks the song that came on last.
+ * needs to be, so that they read as things on a line and not as rows of a table. `gaps` are
+ * the places between them (and above and below) where another song may go: "held" free for
+ * it, to tap once `armed`, or (null) not shown. `outcome` marks the song that came on last.
  */
 export function TimelineStrip({
   songs,
   outcome,
-  place,
+  gaps,
 }: {
   songs: readonly Round[];
   outcome: PlacementOutcome | null;
-  place: { armed: boolean; onPlace: (gap: number) => void } | null;
+  gaps: "held" | { armed: boolean; onPlace: (gap: number) => void } | null;
 }) {
   const gap = (index: number) =>
-    place !== null && (
-      <Gap
-        label={gapLabel(songs, index)}
-        armed={place.armed}
-        onPlace={() => place.onPlace(index)}
-      />
+    gaps === null ? null : gaps === "held" ? (
+      <Placeholder />
+    ) : (
+      <Gap label={gapLabel(songs, index)} armed={gaps.armed} onPlace={() => gaps.onPlace(index)} />
     );
   return (
-    <div className="relative mx-auto w-fit max-w-full flex flex-col gap-1.5">
+    <div className="relative w-fit max-w-full flex flex-col gap-1.5">
       {/* The line, behind the years. */}
       <div className="absolute inset-y-1 left-[2.25rem] w-1 -translate-x-1/2 rounded-full bg-indigo-400/60" />
       {songs.map((song, index) => (
@@ -127,10 +137,10 @@ export function TimelineStrip({
   );
 }
 
-/** The song to place, set apart from the timeline: a stop without its year, which is asked. */
+/** The song to place: a stop without its year, which is what is asked. */
 function SongToPlace({ song }: { song: Round }) {
   return (
-    <div className="mx-auto w-fit max-w-full flex flex-col items-center gap-1">
+    <div className="min-w-0 flex flex-col items-center gap-1">
       <span className="text-sm text-indigo-200">Wohin gehört dieser Song?</span>
       <div className="text-lg">
         <Stop
@@ -143,13 +153,28 @@ function SongToPlace({ song }: { song: Round }) {
   );
 }
 
+/**
+ * The song to place beside the timeline it belongs on, pointing at it: above or below, it
+ * would look as if it already had its place before the first song or after the last.
+ */
+function BesideTimeline({ song, children }: { song: Round; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-center gap-4">
+      <SongToPlace song={song} />
+      <span className="shrink-0 text-3xl text-fuchsia-300" aria-hidden="true">
+        →
+      </span>
+      {children}
+    </div>
+  );
+}
+
 /** The song that plays and the timeline it belongs on, as one side of the table reads them. */
 function TimelineInSight({ song, placed }: { song: Round; placed: readonly Round[] }) {
   return (
-    <div className="flex flex-col gap-2">
-      <SongToPlace song={song} />
-      <TimelineStrip songs={placed} outcome={null} place={null} />
-    </div>
+    <BesideTimeline song={song}>
+      <TimelineStrip songs={placed} outcome={null} gaps="held" />
+    </BesideTimeline>
   );
 }
 
@@ -172,8 +197,9 @@ function Placing({
   return (
     <div className="flex-1 flex flex-col justify-center gap-4">
       <AnswerTimer timeMs={PLACING_TIME_MS} />
-      <SongToPlace song={song} />
-      <TimelineStrip songs={placed} outcome={null} place={{ armed, onPlace }} />
+      <BesideTimeline song={song}>
+        <TimelineStrip songs={placed} outcome={null} gaps={{ armed, onPlace }} />
+      </BesideTimeline>
     </div>
   );
 }
@@ -306,7 +332,9 @@ export function TimelineRace({
       const result = (
         <div className="flex flex-col gap-3">
           <OutcomeLine outcome={outcome!} players={players} />
-          <TimelineStrip songs={placed} outcome={outcome} place={null} />
+          <div className="mx-auto w-fit max-w-full">
+            <TimelineStrip songs={placed} outcome={outcome} gaps={null} />
+          </div>
         </div>
       );
       return (
